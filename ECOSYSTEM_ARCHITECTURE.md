@@ -1,9 +1,9 @@
-# ECOSYSTEM_ARCHITECTURE — Separação Oficial MultiVerso IO
+# ECOSYSTEM_ARCHITECTURE — Separação Oficial MultiVerso IO (**Pantheon IO**)
 
 > **Lei de Ouro do Ecossistema:**
-> - **PentaIA** cuida do **software e da experiência do usuário** (*Runtime*).
-> - **AI Agent CLI (`penta-spec-cli`)** cuida do **código e da auto-evolução segura** (*Build-Time*).
-> - **Produtos (`hemera_workspace`, `LYV`, etc.)** cuidam do **domínio e interface final** do usuário.
+> - **Pantheon IO** *(anteriormente PentaIA)* cuida do **software, da malha de 8 agentes e da experiência do usuário** (*Runtime*).
+> - **AI Agent CLI (`penta-spec-cli` / `pantheon-spec`)** cuida do **código e da auto-evolução segura** (*Build-Time*).
+> - **Produtos (`hemera_workspace`, `LYV`, `RPG Histórico`, etc.)** cuidam do **domínio e interface final** do usuário.
 > - **IO Hub (`io_hub`)** é a **sala de controle visual** (*Control Plane*) para operar os 92 projetos e governar evoluções.
 
 ---

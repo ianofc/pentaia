@@ -1,8 +1,10 @@
-# 🌌 PentaIA — Ecossistema de Inteligência & Segurança (LYV)
+# 🏛️ Pantheon IO — Ecossistema Multi-Agente de Inteligência & Segurança
+
+> *(Anteriormente **PentaIA** — renomeado para **Pantheon IO** após evoluir dos 5 pilares de Runtime para 8 agentes + Malha de Auto-Evolução Segura `EvolutionMesh` + Command Deck Aurora Glass.)*
 
 <div align="center">
 
-**Um ecossistema avançado de microsserviços para distribuição de dados em tempo real, inteligência de tendências e segurança estrutural.**
+**Um ecossistema multi-agente desacoplado de inteligência, percepção espectral, triagem neural, barramento assíncrono, segurança Zero-Trust e auto-evolução controlada.**
 
 [![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.100+-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)

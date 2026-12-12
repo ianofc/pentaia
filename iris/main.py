@@ -94,12 +94,12 @@ IRIS_SCHEDULER = IrisAsyncScheduler(
 
 # --- DEFINIÇÃO DA APP COM METADADOS DE SÉCULO XXII ---
 app = FastAPI(
-    title="IRIS OMEGA - Neural Vision Interface",
-    description="Portal de entrada do sistema SATTR (Systemic Algorithm for Real-time Trends & Resonance). Responsável pela varredura espectral de dados globais e intenção de busca.",
-    version="2.0.1",
+    title="IRIS OMEGA — Pantheon IO Neural Vision",
+    description="Portal de percepção SATTR, webhooks HMAC e scheduler do ecossistema Pantheon IO.",
+    version="2.1.0",
     contact={
-        "name": "PentaIA Engineering Hub",
-        "url": "http://pentaia.internal",
+        "name": "Pantheon IO Engineering Hub",
+        "url": "http://pantheon.internal",
     }
 )
 

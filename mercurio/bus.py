@@ -103,11 +103,15 @@ class PentaEvent(BaseModel):
         )
 
 
+# Alias canônico Pantheon IO mantendo 100% de retrocompatibilidade com PentaEvent
+PantheonEvent = PentaEvent
+
+
 def get_event_json_schema() -> dict[str, Any]:
-    """Exporta o JSON Schema canônico do envelope `PentaEvent`."""
+    """Exporta o JSON Schema canônico do envelope `PantheonEvent` (alias `PentaEvent`)."""
     schema = PentaEvent.model_json_schema()
     schema["$schema"] = "https://json-schema.org/draft/2020-12/schema"
-    schema["$id"] = "https://iosantos.group/schemas/pentaia/penta-event.v1.json"
+    schema["$id"] = "https://iosantos.group/schemas/pantheon-io/pantheon-event.v1.json"
     return schema
 
 

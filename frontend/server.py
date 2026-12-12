@@ -1,7 +1,7 @@
-"""PentaIA Command Deck — Servidor FastAPI + Frontend Aurora Glass (Light Mode).
+"""Pantheon IO Command Deck — Servidor FastAPI + Frontend Aurora Glass (Light Mode).
 
 Serve a interface web interativa em Tema Claro (Aurora Glass) e expõe a API REST
-ao vivo conectada ao `PentaIAMeshRuntime` (todos os 8 agentes + EvolutionMesh +
+ao vivo conectada ao `PantheonMeshRuntime` (todos os 8 agentes + EvolutionMesh +
 MNEMOS vetorial + CHRONOS FinOps + Mercúrio Event Bus + Heimdall Zero-Trust).
 """
 
@@ -25,7 +25,7 @@ if str(_REPO_ROOT) not in sys.path:
 
 from agents_skeleton import ECOSYSTEM_AGENTS, render_summary
 from heimdall import attach_heimdall
-from pentaia_bootstrap import PentaIAMeshRuntime
+from pantheon_bootstrap import PantheonMeshRuntime
 
 
 def _load_penta_spec_cli():
@@ -116,17 +116,18 @@ class CliStackRequest(BaseModel):
 
 
 def create_app(*, data_dir: str | Path | None = None) -> FastAPI:
-    """Cria a aplicação FastAPI do Command Deck conectada a uma instância `PentaIAMeshRuntime`."""
+    """Cria a aplicação FastAPI do Command Deck conectada a uma instância `PantheonMeshRuntime`."""
     resolved_dir = data_dir
     if resolved_dir is None:
-        env_dir = os.getenv("PENTAIA_CONSOLE_DATA_DIR", "").strip()
+        env_dir = os.getenv("PANTHEON_CONSOLE_DATA_DIR") or os.getenv("PENTAIA_CONSOLE_DATA_DIR", "").strip()
         resolved_dir = Path(env_dir) if env_dir else (_REPO_ROOT / "sandbox" / "runtime" / "console_data")
 
-    runtime = PentaIAMeshRuntime(
+    runtime = PantheonMeshRuntime(
         data_dir=resolved_dir,
         project_budgets_usd={
             "hemera-os": 1.0,
             "lyv": 1.0,
+            "pantheon-io": 2.0,
             "pentaia": 2.0,
             "rpg-historico": 1.0,
         },
@@ -134,8 +135,8 @@ def create_app(*, data_dir: str | Path | None = None) -> FastAPI:
     )
 
     application = FastAPI(
-        title="PentaIA Command Deck — Ecossistema Multi-Agente",
-        description="Painel operacional Aurora Glass (Light Mode) dos 8 agentes + EvolutionMesh.",
+        title="Pantheon IO Command Deck — Ecossistema Multi-Agente",
+        description="Painel operacional Aurora Glass (Light Mode) dos 8 agentes do Pantheon IO + EvolutionMesh.",
         version="2.0.0",
     )
     heimdall_active = attach_heimdall(application, service_name="frontend")
@@ -165,14 +166,15 @@ def create_app(*, data_dir: str | Path | None = None) -> FastAPI:
     async def api_health():
         return {
             "status": "OPERATIONAL",
-            "service": "pentaia-command-deck",
+            "service": "pantheon-io-command-deck",
+            "platform": "Pantheon IO",
             "theme": "aurora-glass-light",
             "heimdall_active": bool(application.state.heimdall_active),
         }
 
     @application.get("/api/overview")
     async def api_overview():
-        rt: PentaIAMeshRuntime = application.state.runtime
+        rt: PantheonMeshRuntime = application.state.runtime
         mesh = rt.evolution_mesh.mesh_status()
         agents_payload = []
         for agent in ECOSYSTEM_AGENTS:
@@ -220,7 +222,7 @@ def create_app(*, data_dir: str | Path | None = None) -> FastAPI:
 
     @application.post("/api/signals")
     async def api_ingest_signal(body: SignalRequest, request: Request):
-        rt: PentaIAMeshRuntime = application.state.runtime
+        rt: PantheonMeshRuntime = application.state.runtime
         payload: dict[str, Any] = {
             "summary": body.summary,
             "priority": body.priority,
@@ -250,7 +252,7 @@ def create_app(*, data_dir: str | Path | None = None) -> FastAPI:
 
     @application.post("/api/evolution/observe")
     async def api_evolution_observe(body: ObserveRequest):
-        rt: PentaIAMeshRuntime = application.state.runtime
+        rt: PantheonMeshRuntime = application.state.runtime
         loop = rt.evolution_mesh.for_service(body.service_name)
         valid_outcome = body.outcome if body.outcome in {"success", "failure", "slow", "gap"} else "gap"
         obs = loop.observe(
@@ -269,7 +271,7 @@ def create_app(*, data_dir: str | Path | None = None) -> FastAPI:
 
     @application.post("/api/evolution/implement")
     async def api_evolution_implement(body: EvolveRequest, request: Request):
-        rt: PentaIAMeshRuntime = application.state.runtime
+        rt: PantheonMeshRuntime = application.state.runtime
         outcome = await rt.evolve_service(
             body.service_name,
             capability_name=body.capability_name,
@@ -294,7 +296,7 @@ def create_app(*, data_dir: str | Path | None = None) -> FastAPI:
 
     @application.post("/api/evolution/rollback")
     async def api_evolution_rollback(body: RollbackRequest, request: Request):
-        rt: PentaIAMeshRuntime = application.state.runtime
+        rt: PantheonMeshRuntime = application.state.runtime
         loop = rt.evolution_mesh.for_service(body.service_name)
         res = await loop.rollback_capability(
             body.capability_name,
@@ -307,7 +309,7 @@ def create_app(*, data_dir: str | Path | None = None) -> FastAPI:
 
     @application.get("/api/evolution/capabilities")
     async def api_list_capabilities():
-        rt: PentaIAMeshRuntime = application.state.runtime
+        rt: PantheonMeshRuntime = application.state.runtime
         mesh_status = rt.evolution_mesh.mesh_status()
         result: dict[str, Any] = {}
         for svc in mesh_status["services_enabled"]:
@@ -318,12 +320,12 @@ def create_app(*, data_dir: str | Path | None = None) -> FastAPI:
 
     @application.post("/api/mnemos/consolidate")
     async def api_mnemos_consolidate():
-        rt: PentaIAMeshRuntime = application.state.runtime
+        rt: PantheonMeshRuntime = application.state.runtime
         return rt.consolidate_memory()
 
     @application.get("/api/mnemos/search")
     async def api_mnemos_search(q: str = Query(..., min_length=1), top_k: int = Query(default=5, ge=1, le=20)):
-        rt: PentaIAMeshRuntime = application.state.runtime
+        rt: PantheonMeshRuntime = application.state.runtime
         rt.consolidate_memory()
         hits = rt.vectors.semantic_search(rt.memory.user_id, q, top_k=top_k)
         return {
@@ -341,7 +343,7 @@ def create_app(*, data_dir: str | Path | None = None) -> FastAPI:
 
     @application.post("/api/finops/record")
     async def api_finops_record(body: FinOpsTrackRequest, request: Request):
-        rt: PentaIAMeshRuntime = application.state.runtime
+        rt: PantheonMeshRuntime = application.state.runtime
         res = await rt.finops.record(
             model=body.model,
             tokens_in=body.tokens_in,

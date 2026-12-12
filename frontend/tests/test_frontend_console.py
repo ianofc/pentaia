@@ -16,7 +16,7 @@ def test_frontend_aurora_light_mode_compliance_and_live_mesh_api(tmp_path: Path)
     # 1. HTML + CSS + JS servidos com headers CHRONOS e conformidade estrita Light Mode
     html_resp = client.get("/")
     assert html_resp.status_code == 200
-    assert "PentaIA Command Deck" in html_resp.text
+    assert "Pantheon IO Command Deck" in html_resp.text
     assert "X-Correlation-ID" in html_resp.headers
     assert "X-Process-Time-Ms" in html_resp.headers
 

@@ -95,7 +95,7 @@ ALLOWED_CORS_ORIGINS = [
     origin for origin in (CORS_ALLOW_ORIGINS or DEFAULT_CORS_ORIGINS) if origin and origin != "*"
 ] or DEFAULT_CORS_ORIGINS
 
-app = FastAPI(title="MERCÚRIO - Broadcaster Hub PentaIA", version="1.5.0")
+app = FastAPI(title="MERCÚRIO — Pantheon IO Broadcaster & Event Bus", version="2.0.0")
 
 heimdall_active = attach_heimdall(app, service_name="mercurio")
 

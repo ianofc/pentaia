@@ -1,8 +1,8 @@
-"""Esqueleto executável e tipado de todos os agentes e funções do ecossistema PentaIA.
+"""Esqueleto executável e tipado de todos os agentes e funções do **Pantheon IO** (anteriormente PentaIA).
 
-Formaliza a evolução de 5 pilares de Runtime (Heimdall, IRIS, Mercúrio, TAS, ZIOS)
-para o ecossistema completo de 8 agentes (+3 transversais: ATENA, MNEMOS, CHRONOS)
-integrado à camada Build-Time (`penta-spec-cli` v2.0.0).
+Formaliza a evolução dos 5 pilares de Runtime (Heimdall, IRIS, Mercúrio, TAS, ZIOS)
+para o ecossistema completo **Pantheon IO** de 8 agentes (+3 transversais: ATENA, MNEMOS, CHRONOS)
+integrado à camada Build-Time (`penta-spec-cli` / `pantheon-spec` v2.0.0).
 
 Este módulo contém:
 - Interfaces Python (`Protocol`) para cada um dos 8 agentes + operador Build-Time.

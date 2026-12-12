@@ -1,7 +1,7 @@
-# AGENTS_BLUEPRINT — Esqueleto Completo de Agentes e Funções (PentaIA → Ecossistema Multi-Agente)
+# AGENTS_BLUEPRINT — Esqueleto Completo de Agentes e Funções (**Pantheon IO**)
 
-> **Por que está deixando de ser "Penta" (5)?**  
-> O núcleo nasceu com **5 Pilares de Runtime** (**Heimdall**, **IRIS**, **Mercúrio**, **TAS**, **ZIOS**), mas a operação real de múltiplos produtos (**Hemera OS**, **Lyv**, **RPG Histórico**, **IO Hub** e projetos da **IO Santos Group**) fez emergir **3 Agentes Transversais** (**ATENA**, **MNEMOS**, **CHRONOS**) mais os **Operadores de Build-Time** no `penta-spec-cli` (**Construtor Cirúrgico** e **Seletor de Stack**).
+> **De PentaIA (5) para Pantheon IO (8 Agentes + Build-Time CLI):**  
+> O núcleo nasceu com **5 Pilares de Runtime** (**Heimdall**, **IRIS**, **Mercúrio**, **TAS**, **ZIOS**), mas a operação real de múltiplos produtos (**Hemera OS**, **Lyv**, **RPG Histórico**, **IO Hub** e projetos da **IO Santos Group**) fez emergir **3 Agentes Transversais** (**ATENA**, **MNEMOS**, **CHRONOS**) mais a **Malha de Auto-Evolução Segura (`EvolutionMesh`)** e os **Operadores de Build-Time** no `penta-spec-cli` / `pantheon-spec` — consolidando o nome oficial **Pantheon IO**.
 >
 > Este documento e seu espelho executável [`agents_skeleton.py`](agents_skeleton.py) definem o **esqueleto oficial de cada agente e de cada função**, separando o que já está **`[IMPLEMENTADO]`** no código real do que está **`[PENDENTE / NÃO IMPLEMENTADO]`**.
 

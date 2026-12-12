@@ -163,9 +163,9 @@ class ChatHistoryItem(BaseModel):
 
 # ─── App FastAPI ──────────────────────────────────────────────────────────────
 app = FastAPI(
-    title="ZIOS - Proactive Intelligence",
-    description="Motor de IA autônomo do ecossistema PentaIA. Chat real com Gemini + memória de sessão.",
-    version="3.0.0"
+    title="ZIOS — Pantheon IO Proactive Intelligence",
+    description="Núcleo cognitivo autônomo do ecossistema Pantheon IO (anteriormente PentaIA).",
+    version="3.1.0"
 )
 
 heimdall_active = attach_heimdall(app, service_name="zios")

@@ -1,7 +1,7 @@
-# PROJECT_SPEC — PentaIA (Ecossistema de Agentes & Microsserviços LYV)
+# PROJECT_SPEC — Pantheon IO *(anteriormente PentaIA · Ecossistema Multi-Agente MultiVerso IO)*
 
 ## 1. Identidade & Stack Real
-- **Projeto:** `pentaia` — Ecossistema desacoplado de microsserviços de inteligência, coleta espectral, recomendação, distribuição em tempo real e segurança Zero-Trust (`origin`: `https://github.com/ianofc/pentaia.git`, branch `main`).
+- **Projeto:** `pantheon-io` (**Pantheon IO**, anteriormente `pentaia` — `origin`: `https://github.com/ianofc/pentaia.git`, branch `main`). Ecossistema desacoplado multi-agente de inteligência, coleta espectral, triagem neural, distribuição em tempo real, segurança Zero-Trust e auto-evolução segura.
 - **Stack Principal (Aderência à Matriz Penta-Spec):** **Python 3.11+ / FastAPI / Uvicorn** — escolha aderente para IA/LLMs, pipelines de dados, recomendação vetorial e orquestração de agentes.
 - **Dependências reais por serviço:**
   - `heimdall/` — Biblioteca/middleware plugável Starlette/FastAPI (stdlib + Starlette/FastAPI; sem `requirements.txt` próprio).

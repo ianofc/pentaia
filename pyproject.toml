@@ -1,7 +1,7 @@
 [project]
-name = "pentaia"
-version = "0.1.0"
-description = "PentaIA — Ecossistema desacoplado de microsserviços de inteligência, coleta espectral, recomendação, distribuição em tempo real e segurança Zero-Trust (LYV)."
+name = "pantheon-io"
+version = "2.0.0"
+description = "Pantheon IO (anteriormente PentaIA) — Ecossistema multi-agente de inteligência, percepção espectral, triagem neural, barramento assíncrono, segurança Zero-Trust e auto-evolução (MultiVerso IO)."
 readme = "README.md"
 requires-python = ">=3.11"
 
