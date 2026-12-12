@@ -91,7 +91,7 @@ flowchart TB
 | `IrisBridge.get_trends()` | `[IMPLEMENTADO]` | [`mercurio/core/bridge.py`](mercurio/core/bridge.py) | Ponte HTTP auxiliar com `IRIS_URL` |
 | `Broadcaster.distribute(data)` | `[IMPLEMENTADO]` *(stub local)* | [`mercurio/core/broadcaster.py`](mercurio/core/broadcaster.py) | Distribuição de alertas — conectores reais WhatsApp/E-mail/Push: `[PENDENTE / NÃO IMPLEMENTADO]` |
 | `RedisEventBusAdapter` | `[PENDENTE / NÃO IMPLEMENTADO]` | `mercurio/redis_bus.py` | Transporte distribuído via Redis Pub/Sub / Streams |
-| `POST /api/v1/mercurio/events` | `[PENDENTE / NÃO IMPLEMENTADO]` | `mercurio/main.py` | Endpoint HTTP protegido pelo Heimdall para publicar/inspecionar eventos no `MercurioEventBus` |
+| `POST /api/v1/mercurio/events` & `GET /events` & `/schema` | `[IMPLEMENTADO]` | [`mercurio/main.py`](mercurio/main.py) | Endpoints HTTP protegidos pelo Heimdall para publicar, listar histórico/dead_letters e consultar JSON Schema no `MercurioEventBus` |
 
 ---
 
@@ -106,7 +106,7 @@ flowchart TB
 | `AccumbensRanker.rank()` + `DopamineWeights` | `[IMPLEMENTADO]` | [`tas/app/engines/accumbens/ranker.py`](tas/app/engines/accumbens/ranker.py), [`scoring_math.py`](tas/app/engines/accumbens/scoring_math.py) | Pontuação e priorização por impacto/recompensa |
 | `RecommendationService.get_feed_with_meta()` / `get_trends()` | `[IMPLEMENTADO]` | [`tas/app/services/recommendation_service.py`](tas/app/services/recommendation_service.py) | Orquestra Thalamus → SARA → Accumbens com degradação controlada por timeout |
 | Endpoints REST `/api/v1/recommend/*`, `/events`, `/search`, `/user` | `[IMPLEMENTADO]` | [`tas/app/api/v1/endpoints/`](tas/app/api/v1/endpoints/recommend.py) | Ingestão de eventos, busca semântica e feed personalizado |
-| `triage_penta_event(event: PentaEvent)` | `[PENDENTE / NÃO IMPLEMENTADO]` | `tas/app/services/event_triage.py` | Consome `iris.#` do `MercurioEventBus` e publica `tas.accubens.prioritized` para o ZIOS |
+| `triage_penta_event(event: PentaEvent)` / `TasEventTriageService` | `[IMPLEMENTADO]` | [`tas/app/services/event_triage.py`](tas/app/services/event_triage.py) | Consome `iris.#` do `MercurioEventBus` (Thalamus → SARA → Accubens) e publica `tas.accubens.prioritized` para o ZIOS |
 
 ---
 
@@ -124,7 +124,7 @@ flowchart TB
 | `ZiosSelfCoder.propose_evolution()` / `audit_script()` / `run_tool()` | `[IMPLEMENTADO]` | [`zios/core/coding.py`](zios/core/coding.py) | Ponte obrigatória com `penta-spec-cli` (Heimdall v2) + AST sandbox + timeout |
 | `get_user_priors()` / `get_liquid_prompt()` | `[IMPLEMENTADO]` | [`zios/identity/priors.py`](zios/identity/priors.py) | Identidade e contexto adaptativo por usuário |
 | `analyze_task()` / `life_cycle()` | `[IMPLEMENTADO]` | [`zios/routers/v1/analyst.py`](zios/routers/v1/analyst.py), [`zios/workers/heart_beat.py`](zios/workers/heart_beat.py) | Análise de tarefas e heartbeat proativo |
-| `handle_prioritized_event(event: PentaEvent)` | `[PENDENTE / NÃO IMPLEMENTADO]` | `zios/core/event_consumer.py` | Consome `tas.accubens.prioritized` do `MercurioEventBus` e dispara `zios.decision.created` |
+| `handle_prioritized_event(event: PentaEvent)` / `ZiosEventConsumer` | `[IMPLEMENTADO]` | [`zios/core/event_consumer.py`](zios/core/event_consumer.py) | Consome `tas.accubens.prioritized` do `MercurioEventBus` (`evaluate_safety` + MNEMOS + `ResonanceEngine`) e dispara `zios.decision.created` |
 
 ---
 

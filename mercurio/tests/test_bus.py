@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import pytest
+from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
+from mercurio import main as mercurio_main
 from mercurio.bus import (
     MercurioBusProtocol,
     MercurioEventBus,
@@ -129,3 +131,54 @@ async def test_bus_isolates_subscriber_failures_and_preserves_5_pillar_lifecycle
 
     assert bus.unsubscribe(failing_sub) is True
     assert bus.unsubscribe(failing_sub) is False
+
+
+def test_mercurio_http_events_endpoints_sanitize_and_block(monkeypatch) -> None:
+    isolated_bus = MercurioEventBus()
+    monkeypatch.setattr(mercurio_main, "EVENT_BUS", isolated_bus)
+
+    client = TestClient(mercurio_main.app)
+
+    # 1. Schema endpoint
+    schema_resp = client.get("/api/v1/mercurio/events/schema")
+    assert schema_resp.status_code == 200
+    assert schema_resp.json()["title"] == "PentaEvent"
+
+    # 2. Publicacao com PII + propagacao X-Correlation-ID
+    pub_resp = client.post(
+        "/api/v1/mercurio/events",
+        headers={"X-Correlation-ID": "corr-http-mercurio-01"},
+        json={
+            "source": "iris",
+            "target": "tas",
+            "topic": "iris.webhook.received",
+            "project_id": "hemera-os",
+            "payload": {"message": "Contato CPF 999.888.777-66"},
+        },
+    )
+    assert pub_resp.status_code == 200
+    body = pub_resp.json()
+    assert body["accepted"] is True
+    assert body["event"]["correlation_id"] == "corr-http-mercurio-01"
+    assert body["event"]["security"]["heimdall_verified"] is True
+    assert "999.888.777-66" not in body["event"]["payload"]["message"]
+
+    # 3. Bloqueio 403 pelo Heimdall em caso de SQLi
+    blocked_resp = client.post(
+        "/api/v1/mercurio/events",
+        json={
+            "source": "external",
+            "topic": "iris.webhook.received",
+            "project_id": "hemera-os",
+            "payload": {"query": "'; DROP TABLE users; --"},
+        },
+    )
+    assert blocked_resp.status_code == 403
+    assert blocked_resp.json()["detail"]["error"] == "blocked_by_heimdall"
+
+    # 4. Listagem de historico e dead_letters
+    list_resp = client.get("/api/v1/mercurio/events", params={"topic": "iris.#"})
+    assert list_resp.status_code == 200
+    data = list_resp.json()
+    assert len(data["events"]) == 1
+    assert len(data["dead_letters"]) == 1

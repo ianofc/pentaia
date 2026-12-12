@@ -365,6 +365,13 @@ ECOSYSTEM_AGENTS: tuple[AgentSkeleton, ...] = (
                 location="mercurio/core/broadcaster.py",
             ),
             FunctionSkeleton(
+                name="publish_mercurio_event",
+                signature="POST/GET /api/v1/mercurio/events (+ /schema) -> dict",
+                responsibility="Expõe publicação, histórico sanitizado, dead_letters e JSON Schema do MercurioEventBus via HTTP",
+                status="implemented",
+                location="mercurio/main.py",
+            ),
+            FunctionSkeleton(
                 name="RedisEventBusAdapter",
                 signature="async publish_remote(event: PentaEvent) -> None",
                 responsibility="Backend Pub/Sub / Streams distribuído em Redis",
@@ -418,9 +425,9 @@ ECOSYSTEM_AGENTS: tuple[AgentSkeleton, ...] = (
             ),
             FunctionSkeleton(
                 name="triage_penta_event",
-                signature="async triage_penta_event(event: PentaEvent) -> PentaEvent",
-                responsibility="Consome eventos iris.# do barramento e publica tas.accubens.prioritized",
-                status="pending",
+                signature="async triage_penta_event(event: PentaEvent) -> PentaEvent | None",
+                responsibility="Consome eventos iris.# do barramento via Thalamus/SARA/Accubens e publica tas.accubens.prioritized",
+                status="implemented",
                 location="tas/app/services/event_triage.py",
             ),
         ),
@@ -470,7 +477,7 @@ ECOSYSTEM_AGENTS: tuple[AgentSkeleton, ...] = (
             ),
             FunctionSkeleton(
                 name="evaluate_safety",
-                signature="evaluate_safety(text) -> tuple[bool, str]",
+                signature="evaluate_safety(content: str) -> bool",
                 responsibility="Guardrails contra prompt injection e instruções destrutivas",
                 status="implemented",
                 location="zios/core/safety.py",
@@ -485,8 +492,8 @@ ECOSYSTEM_AGENTS: tuple[AgentSkeleton, ...] = (
             FunctionSkeleton(
                 name="handle_prioritized_event",
                 signature="async handle_prioritized_event(event: PentaEvent) -> PentaEvent",
-                responsibility="Consome tas.accubens.prioritized do Mercúrio e emite zios.decision.created",
-                status="pending",
+                responsibility="Consome tas.accubens.prioritized do Mercúrio (safety + MNEMOS + Resonance) e emite zios.decision.created",
+                status="implemented",
                 location="zios/core/event_consumer.py",
             ),
         ),

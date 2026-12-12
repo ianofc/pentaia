@@ -8,8 +8,26 @@ import time
 from typing import Any, Dict, List, Tuple
 
 import httpx
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
+
+try:
+    from mercurio.bus import (
+        EventPriority,
+        MercurioEventBus,
+        PentaEvent,
+        PillarName,
+        get_event_json_schema,
+    )
+except ImportError:
+    from bus import (
+        EventPriority,
+        MercurioEventBus,
+        PentaEvent,
+        PillarName,
+        get_event_json_schema,
+    )
 
 try:
     from mercurio.core.config import (
@@ -95,6 +113,18 @@ SOURCE_STATE: Dict[str, Dict[str, float]] = {
     "tas": {"failures": 0.0, "cooldown_until": 0.0},
     "iris": {"failures": 0.0, "cooldown_until": 0.0},
 }
+EVENT_BUS = MercurioEventBus()
+
+
+class PublishEventRequest(BaseModel):
+    source: PillarName
+    target: PillarName | None = None
+    topic: str
+    priority: EventPriority = "normal"
+    project_id: str = Field(..., min_length=1)
+    payload: Dict[str, Any] = Field(default_factory=dict)
+    metadata: Dict[str, Any] = Field(default_factory=dict)
+    correlation_id: str | None = None
 
 
 def _normalize_slug(text: str) -> str:
@@ -548,6 +578,74 @@ async def get_integrated_bundle(request: Request):
 
     _store_cached_bundle(payload)
     return payload
+
+
+@app.post("/api/v1/mercurio/events")
+async def publish_mercurio_event(body: PublishEventRequest, request: Request):
+    """Publica um `PentaEvent` no `MercurioEventBus` sob sanitização e bloqueio Heimdall."""
+    incoming_corr = body.correlation_id or request.headers.get(CORRELATION_HEADER)
+    event_kwargs: Dict[str, Any] = {
+        "source": body.source,
+        "target": body.target,
+        "topic": body.topic,
+        "priority": body.priority,
+        "project_id": body.project_id,
+        "payload": body.payload,
+        "metadata": body.metadata,
+    }
+    if incoming_corr and len(incoming_corr.strip()) >= 8:
+        event_kwargs["correlation_id"] = incoming_corr.strip()
+
+    try:
+        event = PentaEvent(**event_kwargs)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    result = await EVENT_BUS.publish(event)
+    if result.blocked:
+        raise HTTPException(
+            status_code=403,
+            detail={
+                "error": "blocked_by_heimdall",
+                "reasons": result.block_reasons,
+                "correlation_id": event.correlation_id,
+            },
+        )
+
+    return {
+        "accepted": result.accepted,
+        "delivered_count": result.delivered_count,
+        "failed_count": result.failed_count,
+        "event": result.event.model_dump(mode="json"),
+    }
+
+
+@app.get("/api/v1/mercurio/events")
+async def list_mercurio_events(
+    topic: str | None = Query(default=None),
+    limit: int = Query(default=25, ge=1, le=200),
+):
+    """Lista o histórico sanitizado de eventos e a fila dead_letters do barramento."""
+    return {
+        "events": [ev.model_dump(mode="json") for ev in EVENT_BUS.history(topic_pattern=topic, limit=limit)],
+        "dead_letters": [
+            {
+                "event_id": dl.event_id,
+                "correlation_id": dl.correlation_id,
+                "topic": dl.topic,
+                "subscriber_id": dl.subscriber_id,
+                "reason": dl.reason,
+                "recorded_at": dl.recorded_at.isoformat(),
+            }
+            for dl in EVENT_BUS.dead_letters(limit=limit)
+        ],
+    }
+
+
+@app.get("/api/v1/mercurio/events/schema")
+async def get_mercurio_event_schema():
+    """Retorna o JSON Schema oficial do envelope `PentaEvent`."""
+    return get_event_json_schema()
 
 
 if __name__ == "__main__":
