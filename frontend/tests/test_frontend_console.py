@@ -26,11 +26,11 @@ def test_frontend_aurora_light_mode_compliance_and_live_mesh_api(tmp_path: Path)
         assert forbidden not in html_resp.text
         assert forbidden not in css_resp.text
 
-    # 2. Overview retorna todos os 9 blocos e 63 funcoes implementadas
+    # 2. Overview retorna todos os 10 blocos (9 agentes + Build-Time CLI) e 0 pendentes
     ov = client.get("/api/overview")
     assert ov.status_code == 200
     ov_data = ov.json()
-    assert ov_data["skeleton_summary"]["agents_total"] == 9
+    assert ov_data["skeleton_summary"]["agents_total"] == 10
     assert ov_data["skeleton_summary"]["functions_pending"] == 0
 
     # 3. Sinal com PII e sanitizado e atravessa os 5 pilares; SQLi e bloqueado (403)
@@ -130,3 +130,13 @@ def test_frontend_aurora_light_mode_compliance_and_live_mesh_api(tmp_path: Path)
     cli_mem = client.get("/api/cli/memory")
     assert cli_mem.status_code == 200
     assert "notes" in cli_mem.json()
+
+    cli_docs = client.post(
+        "/api/cli/docs",
+        json={"project_path": "", "mode": "readme", "write": False, "offline": True},
+    )
+    assert cli_docs.status_code == 200
+    docs_data = cli_docs.json()
+    assert docs_data["written"] is False
+    assert "```mermaid" in docs_data["files"][0]["content"]
+    assert len(docs_data["dossier"]["endpoints"]) > 0

@@ -462,6 +462,28 @@ function bindEvents() {
     );
   });
 
+  document.getElementById("cli-docs-btn").addEventListener("click", async () => {
+    const project_path = document.getElementById("cli-project-path").value.trim();
+    const resp = await apiJson("/api/cli/docs", {
+      method: "POST",
+      body: JSON.stringify({ project_path, mode: "readme", write: false, offline: true }),
+    });
+    const previewPayload = resp.ok && resp.data?.files?.length
+      ? {
+          project: resp.data.dossier.project_name,
+          technologies: resp.data.dossier.technologies,
+          endpoints_detected: resp.data.dossier.endpoints.length,
+          markdown_preview: resp.data.files[0].content.slice(0, 2200),
+        }
+      : resp.data;
+    showResult(
+      "cli-result",
+      resp.ok ? "status-ok" : "status-blocked",
+      resp.ok ? `CLIO Docs — README.md gerado (${resp.data.files[0]?.bytes_size || 0} bytes)` : "Erro ao executar CLIO",
+      previewPayload
+    );
+  });
+
   document.getElementById("cli-memory-btn").addEventListener("click", async () => {
     const project_path = document.getElementById("cli-project-path").value.trim();
     const resp = await apiJson(`/api/cli/memory?project_path=${encodeURIComponent(project_path)}`);

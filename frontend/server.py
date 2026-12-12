@@ -115,6 +115,13 @@ class CliStackRequest(BaseModel):
     description: str = Field(..., min_length=3)
 
 
+class CliDocsRequest(BaseModel):
+    project_path: str = Field(default="")
+    mode: str = Field(default="readme")
+    write: bool = Field(default=False)
+    offline: bool = Field(default=True)
+
+
 def create_app(*, data_dir: str | Path | None = None) -> FastAPI:
     """Cria a aplicação FastAPI do Command Deck conectada a uma instância `PantheonMeshRuntime`."""
     resolved_dir = data_dir
@@ -405,6 +412,21 @@ def create_app(*, data_dir: str | Path | None = None) -> FastAPI:
             raise HTTPException(status_code=503, detail="penta-spec-cli não está instalado neste ambiente.")
         target = _resolve_target_project(project_path)
         return cli_core.load_project_memory(target)
+
+    @application.post("/api/cli/docs")
+    async def api_cli_docs(body: CliDocsRequest):
+        cli_core = _load_penta_spec_cli()
+        if cli_core is None:
+            raise HTTPException(status_code=503, detail="penta-spec-cli não está instalado neste ambiente.")
+        target = _resolve_target_project(body.project_path)
+        mode = body.mode if body.mode in {"readme", "architecture", "full"} else "readme"
+        report = cli_core.run_clio_docs(
+            target,
+            mode=mode,
+            write=body.write,
+            offline=body.offline,
+        )
+        return report.model_dump(mode="json")
 
     return application
 

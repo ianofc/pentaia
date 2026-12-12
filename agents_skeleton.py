@@ -121,6 +121,22 @@ class ChronosAgentProtocol(Protocol):
 
 
 @runtime_checkable
+class ClioAgentProtocol(Protocol):
+    """Agente 9 — CLIO: leitura integral de projetos e geração de documentação moderna em Markdown."""
+
+    def inspect_project_for_docs(self, project_root: Path) -> Any: ...
+
+    def run_clio_docs(
+        self,
+        project_root: Path,
+        *,
+        mode: Literal["readme", "architecture", "full"] = "readme",
+        write: bool = False,
+        offline: bool = True,
+    ) -> Any: ...
+
+
+@runtime_checkable
 class BuildTimeOperatorProtocol(Protocol):
     """Camada Build-Time (`penta-spec-cli` v2.0.0): auditoria estática e evolução segura."""
 
@@ -640,6 +656,32 @@ ECOSYSTEM_AGENTS: tuple[AgentSkeleton, ...] = (
                 responsibility="Contabilidade SQLite de tokens/USD e alertas de orçamento via MercurioEventBus",
                 status="implemented",
                 location="zios/core/finops.py",
+            ),
+        ),
+    ),
+    AgentSkeleton(
+        code="clio",
+        display_name="CLIO (Documentação Moderna & Conhecimento)",
+        layer="cross_cutting",
+        role="Lê qualquer repositório por completo e gera README.md, ARCHITECTURE.md e CONTRIBUTING.md modernos",
+        port=None,
+        protocol_name="ClioAgentProtocol",
+        functions=(
+            FunctionSkeleton(
+                name="inspect_project_for_docs",
+                signature="inspect_project_for_docs(project_root) -> ClioProjectDossier",
+                responsibility="Extrai manifestos, stack, módulos, rotas HTTP, subcomandos CLI, env vars, Docker e testes reais",
+                status="implemented",
+                location="penta-spec-cli/clio_docs.py",
+                external_repo=True,
+            ),
+            FunctionSkeleton(
+                name="run_clio_docs",
+                signature="penta-spec docs -p <repo> --mode readme|architecture|full",
+                responsibility="Gera Markdown moderno com badges, diagrama Mermaid e backup automático (offline ou Gemini)",
+                status="implemented",
+                location="penta-spec-cli/clio_docs.py",
+                external_repo=True,
             ),
         ),
     ),
