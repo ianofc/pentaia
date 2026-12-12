@@ -54,8 +54,8 @@ flowchart TB
 | `TrendsCollector.get_realtime_trends()` / `get_daily_trends()` | `[IMPLEMENTADO]` | [`iris/collectors/google_trends.py`](iris/collectors/google_trends.py) | Coleta tendências Google Trends |
 | `NewsCollector.get_latest_news()` | `[IMPLEMENTADO]` | [`iris/collectors/news_api.py`](iris/collectors/news_api.py) | Coleta notícias via feeds/APIs |
 | `IrisEye.scrape_headlines()` | `[IMPLEMENTADO]` | [`iris/collectors/selenium_bot.py`](iris/collectors/selenium_bot.py) | Scraping de manchetes via Selenium |
-| `ingest_webhook_signal(source, payload)` | `[PENDENTE / NÃO IMPLEMENTADO]` | `iris/collectors/webhooks.py` | Recebe webhooks (WhatsApp, GitHub, alertas de produção) e publica `PentaEvent` no `mercurio/bus.py` |
-| `schedule_periodic_scan(interval_s)` | `[PENDENTE / NÃO IMPLEMENTADO]` | `iris/workers/scheduler.py` | Coleta assíncrona recorrente em background |
+| `ingest_webhook_signal(source, payload)` | `[IMPLEMENTADO]` | [`iris/collectors/webhooks.py`](iris/collectors/webhooks.py) | Valida assinatura HMAC-SHA256, recebe webhooks (WhatsApp, GitHub, alertas) e publica `PentaEvent` no `mercurio/bus.py` |
+| `schedule_periodic_scan(interval_s)` | `[IMPLEMENTADO]` | [`iris/workers/scheduler.py`](iris/workers/scheduler.py) | Coleta assíncrona recorrente em background com isolamento de falhas |
 
 ---
 
@@ -73,8 +73,8 @@ flowchart TB
 | `AuditLogger.log()` / `recent()` + `redact()` | `[IMPLEMENTADO]` | [`heimdall/audit.py`](heimdall/audit.py), [`heimdall/sanitization.py`](heimdall/sanitization.py) | Trilha de auditoria com redação automática de campos sensíveis |
 | `HeimdallSanitizer.sanitize_text()` / `sanitize_payload()` | `[IMPLEMENTADO]` | [`heimdall/sanitizer.py`](heimdall/sanitizer.py) | Redação LGPD/PII (CPF, CNPJ, e-mail, telefone BR, cartão Luhn) + JWT/Bearer/API keys |
 | `HeimdallSanitizer.validate_crud_operation()` | `[IMPLEMENTADO]` | [`heimdall/sanitizer.py`](heimdall/sanitizer.py) | RBAC, bloqueio de SQLi, NoSQLi, path traversal e `DELETE` destrutivo sem filtro |
-| `DistributedRateLimiter` / `RedisAuditSink` | `[PENDENTE / NÃO IMPLEMENTADO]` | `heimdall/distributed.py` | Rate limit e trilha de auditoria persistidos em Redis |
-| `verify_jwt_rbac(token, required_scope)` | `[PENDENTE / NÃO IMPLEMENTADO]` | `heimdall/rbac.py` | Validação JWT assimétrica + escopos RBAC por tenant |
+| `DistributedRateLimiter` / `RedisAuditSink` | `[IMPLEMENTADO]` | [`heimdall/distributed.py`](heimdall/distributed.py) | Rate limit e trilha de auditoria redigida em Redis com fallback local seguro |
+| `verify_jwt_rbac(token, required_scope)` | `[IMPLEMENTADO]` | [`heimdall/rbac.py`](heimdall/rbac.py) | Emissão/validação JWT HS256 em tempo constante + isolamento de tenant e escopos RBAC |
 
 ---
 
@@ -90,7 +90,7 @@ flowchart TB
 | `get_event_json_schema()` | `[IMPLEMENTADO]` | [`mercurio/bus.py`](mercurio/bus.py) | Exporta JSON Schema Draft 2020-12 de `PentaEvent` |
 | `IrisBridge.get_trends()` | `[IMPLEMENTADO]` | [`mercurio/core/bridge.py`](mercurio/core/bridge.py) | Ponte HTTP auxiliar com `IRIS_URL` |
 | `Broadcaster.distribute(data)` | `[IMPLEMENTADO]` *(stub local)* | [`mercurio/core/broadcaster.py`](mercurio/core/broadcaster.py) | Distribuição de alertas — conectores reais WhatsApp/E-mail/Push: `[PENDENTE / NÃO IMPLEMENTADO]` |
-| `RedisEventBusAdapter` | `[PENDENTE / NÃO IMPLEMENTADO]` | `mercurio/redis_bus.py` | Transporte distribuído via Redis Pub/Sub / Streams |
+| `RedisEventBusAdapter` | `[IMPLEMENTADO]` | [`mercurio/redis_bus.py`](mercurio/redis_bus.py) | Transporte distribuído via Redis Pub/Sub com gate Heimdall prévio, anti-loop e fallback em memória |
 | `POST /api/v1/mercurio/events` & `GET /events` & `/schema` | `[IMPLEMENTADO]` | [`mercurio/main.py`](mercurio/main.py) | Endpoints HTTP protegidos pelo Heimdall para publicar, listar histórico/dead_letters e consultar JSON Schema no `MercurioEventBus` |
 
 ---
@@ -125,6 +125,7 @@ flowchart TB
 | `get_user_priors()` / `get_liquid_prompt()` | `[IMPLEMENTADO]` | [`zios/identity/priors.py`](zios/identity/priors.py) | Identidade e contexto adaptativo por usuário |
 | `analyze_task()` / `life_cycle()` | `[IMPLEMENTADO]` | [`zios/routers/v1/analyst.py`](zios/routers/v1/analyst.py), [`zios/workers/heart_beat.py`](zios/workers/heart_beat.py) | Análise de tarefas e heartbeat proativo |
 | `handle_prioritized_event(event: PentaEvent)` / `ZiosEventConsumer` | `[IMPLEMENTADO]` | [`zios/core/event_consumer.py`](zios/core/event_consumer.py) | Consome `tas.accubens.prioritized` do `MercurioEventBus` (`evaluate_safety` + MNEMOS + `ResonanceEngine`) e dispara `zios.decision.created` |
+| `EvolutionMesh` / `AutonomousAgentLoop` | `[IMPLEMENTADO]` | [`zios/core/self_evolution.py`](zios/core/self_evolution.py) | Malha universal que habilita TODOS os 8 agentes/microsserviços a aprender continuamente (MNEMOS + vetores) e se auto-implementar com auditoria obrigatória `penta-spec-cli` (Heimdall v2) + verificação ATENA + rollback automático |
 
 ---
 
@@ -135,7 +136,7 @@ flowchart TB
 | :--- | :--- | :--- | :--- |
 | Suítes determinísticas dos 5 pilares (`32` testes) | `[IMPLEMENTADO]` | `heimdall/tests/`, `iris/tests/`, `mercurio/tests/`, `tas/tests/`, `zios/tests/` | Validação offline via `python -m pytest -v` (`pyproject.toml`) |
 | `penta-spec qa --offline` / `--generate` | `[IMPLEMENTADO]` | `C:\Users\Ian Santos\Desktop\VSCODE\penta-spec-cli\spec_scanner.py` | Análise de lacunas de cobertura e geração de testes via CLI |
-| `run_contract_matrix()` | `[PENDENTE / NÃO IMPLEMENTADO]` | `tests/contract_matrix.py` | Testes cross-service automatizados (`IRIS → Heimdall → Mercúrio → TAS → ZIOS`) em pipeline CI |
+| `run_contract_matrix()` | `[IMPLEMENTADO]` | [`tests/test_contract_matrix.py`](tests/test_contract_matrix.py) | Matriz automatizada E2E dos 8 agentes + `EvolutionMesh` rodando 100% offline em CI |
 
 ---
 
@@ -146,7 +147,7 @@ flowchart TB
 | :--- | :--- | :--- | :--- |
 | `ZiosMemory.persist()` / `recall()` / `list_recent()` / `clear()` | `[IMPLEMENTADO]` | [`zios/core/memory.py`](zios/core/memory.py) | Persistência SQLite local com busca lexical segura |
 | `penta-spec memory add/show` | `[IMPLEMENTADO]` | `C:\Users\Ian Santos\Desktop\VSCODE\penta-spec-cli\spec_scanner.py` | Armazena ADRs, constraints e lições do Heimdall em `.penta_memory/memory.json` |
-| `consolidate_semantic_memory(user_id)` | `[PENDENTE / NÃO IMPLEMENTADO]` | `zios/db/vectors.py` | Consolidação vetorial de longo prazo integrada ao SARA (`pgvector` / `vecs`) |
+| `consolidate_semantic_memory(user_id)` | `[IMPLEMENTADO]` | [`zios/db/vectors/store.py`](zios/db/vectors/store.py) | Consolidação vetorial de longo prazo em SQLite + busca por similaridade de cosseno |
 
 ---
 
@@ -158,7 +159,7 @@ flowchart TB
 | `HeimdallMiddleware._attach_chronos_headers()` | `[IMPLEMENTADO]` | [`heimdall/middleware.py`](heimdall/middleware.py) | Propaga/gera `X-Correlation-ID` e mede `X-Process-Time-Ms` em todas as rotas HTTP |
 | `PentaEvent.correlation_id` & `child_event()` | `[IMPLEMENTADO]` | [`mercurio/bus.py`](mercurio/bus.py) | Preserva rastreabilidade distribuída em toda cadeia Pub/Sub |
 | `penta-spec doctor -p .` | `[IMPLEMENTADO]` | `C:\Users\Ian Santos\Desktop\VSCODE\penta-spec-cli\spec_scanner.py` | Score de saúde (`0–100`), detecção de serviços e telemetria `.penta_memory/telemetry.jsonl` |
-| `track_llm_finops(model, tokens_in, tokens_out)` | `[PENDENTE / NÃO IMPLEMENTADO]` | `zios/core/finops.py` | Contabilidade de tokens, orçamento por tenant e alertas de custo |
+| `track_llm_finops(model, tokens_in, tokens_out)` | `[IMPLEMENTADO]` | [`zios/core/finops.py`](zios/core/finops.py) | Contabilidade SQLite de tokens/USD, orçamento por tenant e alertas no `MercurioEventBus` |
 
 ---
 

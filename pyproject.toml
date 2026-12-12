@@ -13,6 +13,7 @@ testpaths = [
     "mercurio/tests",
     "tas/tests",
     "zios/tests",
+    "tests",
 ]
 norecursedirs = [
     ".git",

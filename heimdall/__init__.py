@@ -3,11 +3,13 @@
 from .audit import AuditLogger, SecurityEvent
 from .auth import PasswordGuard, hash_token, verify_token
 from .config import HeimdallSettings
+from .distributed import DistributedLimitResult, DistributedRateLimiter, RedisAuditSink
 from .health import ServiceStatus, build_security_health
 from .integration import attach_heimdall, heimdall_enabled, settings_from_env
 from .integrity import EndpointGuard, EndpointPolicy
 from .middleware import HeimdallMiddleware
 from .rate_limit import SlidingWindowRateLimiter
+from .rbac import RbacVerdict, TokenClaims, issue_signed_token, verify_jwt_rbac
 from .sanitizer import (
     CrudValidationResult,
     HeimdallSanitizer,
@@ -35,6 +37,13 @@ __all__ = [
     "EndpointPolicy",
     "HeimdallMiddleware",
     "SlidingWindowRateLimiter",
+    "DistributedLimitResult",
+    "DistributedRateLimiter",
+    "RedisAuditSink",
+    "RbacVerdict",
+    "TokenClaims",
+    "issue_signed_token",
+    "verify_jwt_rbac",
     "CrudValidationResult",
     "HeimdallSanitizer",
     "HeimdallSanitizerProtocol",
