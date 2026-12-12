@@ -1,0 +1,26 @@
+[project]
+name = "pentaia"
+version = "0.1.0"
+description = "PentaIA — Ecossistema desacoplado de microsserviços de inteligência, coleta espectral, recomendação, distribuição em tempo real e segurança Zero-Trust (LYV)."
+readme = "README.md"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = [
+    "heimdall/tests",
+    "iris/tests",
+    "mercurio/tests",
+    "tas/tests",
+    "zios/tests",
+]
+norecursedirs = [
+    ".git",
+    ".venv",
+    "venv",
+    ".spec_backups",
+    ".penta_memory",
+    "sandbox/runtime",
+    "zios/sandbox/runtime",
+    "zios/io_conscios",
+]
