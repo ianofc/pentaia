@@ -5,7 +5,19 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from app.services import recommendation_service as rec_module
 from app.services.recommendation_service import RecommendationService
+
+
+def _offline_async_session():
+    class _OfflineSession:
+        async def __aenter__(self):
+            raise RuntimeError("offline test database")
+
+        async def __aexit__(self, exc_type, exc, tb):
+            return False
+
+    return _OfflineSession()
 
 
 def test_budget_from_env_uses_default_for_invalid(monkeypatch):
@@ -23,6 +35,7 @@ def test_budget_from_env_enforces_minimum_positive(monkeypatch):
 
 
 def test_get_feed_with_meta_without_degradation(monkeypatch):
+    monkeypatch.setattr(rec_module, "async_session", _offline_async_session)
     service = RecommendationService()
 
     async def ok_filter(request, raw_data):
@@ -33,7 +46,7 @@ def test_get_feed_with_meta_without_degradation(monkeypatch):
             item["sara_score"] = 1.0
         return clean
 
-    async def ok_rank(aligned):
+    async def ok_rank(aligned, elo_map=None):
         return [str(item["id"]) for item in aligned]
 
     monkeypatch.setattr(service.thalamus, "apply", ok_filter)
@@ -49,6 +62,7 @@ def test_get_feed_with_meta_without_degradation(monkeypatch):
 
 
 def test_get_feed_with_meta_degrades_on_sara_timeout(monkeypatch):
+    monkeypatch.setattr(rec_module, "async_session", _offline_async_session)
     service = RecommendationService()
     service.budget_ms["sara"] = 1
 
@@ -59,7 +73,7 @@ def test_get_feed_with_meta_degrades_on_sara_timeout(monkeypatch):
         await asyncio.sleep(0.01)
         return clean
 
-    async def ok_rank(aligned):
+    async def ok_rank(aligned, elo_map=None):
         return [str(item["id"]) for item in aligned]
 
     monkeypatch.setattr(service.thalamus, "apply", ok_filter)
