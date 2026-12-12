@@ -1,5 +1,6 @@
 fastapi
 uvicorn
+httpx
 requests
 schedule
 python-dotenv

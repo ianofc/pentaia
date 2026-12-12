@@ -13,7 +13,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=on \
     PORT=8001 \
     HOST=0.0.0.0 \
-    RELOAD=true
+    SARA_LOAD_LOCAL_MODEL=false
 
 # 1. Cria o usuário ANTES de definir o WORKDIR para evitar problemas de permissão base
 RUN useradd -m pentaia
@@ -44,6 +44,6 @@ EXPOSE 8001
 
 # Healthcheck
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
-    CMD curl -f http://localhost:8001/ || exit 1
+    CMD curl -f http://localhost:${PORT:-8001}/ || exit 1
 
-CMD ["python", "main.py"]
+CMD ["sh", "-c", "exec uvicorn app.main:app --host ${HOST:-0.0.0.0} --port ${PORT:-8001}"]

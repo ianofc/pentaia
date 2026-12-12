@@ -1,38 +1,89 @@
+import asyncio
 from datetime import datetime
 import hashlib
 import logging
+from pathlib import Path
+import sys
 import time
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Tuple
 
-import requests
+import httpx
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
-from core.config import (
-    CORS_ALLOW_ORIGINS,
-    HEIMDALL_CHECK_URL,
-    IRIS_SCAN_URL,
-    MERCURIO_BUNDLE_CACHE_TTL_S,
-    MERCURIO_CIRCUIT_COOLDOWN_S,
-    MERCURIO_CIRCUIT_FAILURE_LIMIT,
-    MERCURIO_TOPIC_ALIASES,
-    MERCURIO_WEIGHT_API,
-    MERCURIO_WEIGHT_LYV,
-    MERCURIO_WEIGHT_RSS,
-    REQUEST_TIMEOUT_DEFAULT,
-    SERVICE_NAME,
-    SERVICE_PORT,
-    TAS_TRENDS_URL,
-)
+try:
+    from mercurio.core.config import (
+        CORRELATION_HEADER,
+        CORS_ALLOW_ORIGINS,
+        HEIMDALL_CHECK_URL,
+        IRIS_SCAN_URL,
+        MERCURIO_BUNDLE_CACHE_TTL_S,
+        MERCURIO_CIRCUIT_COOLDOWN_S,
+        MERCURIO_CIRCUIT_FAILURE_LIMIT,
+        MERCURIO_TOPIC_ALIASES,
+        MERCURIO_WEIGHT_API,
+        MERCURIO_WEIGHT_LYV,
+        MERCURIO_WEIGHT_RSS,
+        REQUEST_TIMEOUT_DEFAULT,
+        SERVICE_NAME,
+        SERVICE_PORT,
+        TAS_TRENDS_URL,
+    )
+except ImportError:
+    from core.config import (
+        CORRELATION_HEADER,
+        CORS_ALLOW_ORIGINS,
+        HEIMDALL_CHECK_URL,
+        IRIS_SCAN_URL,
+        MERCURIO_BUNDLE_CACHE_TTL_S,
+        MERCURIO_CIRCUIT_COOLDOWN_S,
+        MERCURIO_CIRCUIT_FAILURE_LIMIT,
+        MERCURIO_TOPIC_ALIASES,
+        MERCURIO_WEIGHT_API,
+        MERCURIO_WEIGHT_LYV,
+        MERCURIO_WEIGHT_RSS,
+        REQUEST_TIMEOUT_DEFAULT,
+        SERVICE_NAME,
+        SERVICE_PORT,
+        TAS_TRENDS_URL,
+    )
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | MERCURIO: %(message)s")
 logger = logging.getLogger("MERCURIO_HUB")
 
+
+def _load_attach_heimdall():
+    try:
+        from heimdall import attach_heimdall as _attach
+
+        return _attach
+    except ImportError:
+        repo_root = str(Path(__file__).resolve().parent.parent)
+        if repo_root not in sys.path:
+            sys.path.append(repo_root)
+        try:
+            from heimdall import attach_heimdall as _attach
+
+            return _attach
+        except ImportError:
+            logger.warning("Heimdall indisponível neste ambiente isolado; fallback local ativado.")
+            return lambda *args, **kwargs: False
+
+
+attach_heimdall = _load_attach_heimdall()
+
+DEFAULT_CORS_ORIGINS = ["http://localhost:8080", "http://127.0.0.1:8080"]
+ALLOWED_CORS_ORIGINS = [
+    origin for origin in (CORS_ALLOW_ORIGINS or DEFAULT_CORS_ORIGINS) if origin and origin != "*"
+] or DEFAULT_CORS_ORIGINS
+
 app = FastAPI(title="MERCÚRIO - Broadcaster Hub PentaIA", version="1.5.0")
+
+heimdall_active = attach_heimdall(app, service_name="mercurio")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=CORS_ALLOW_ORIGINS or ["http://localhost:8080", "http://127.0.0.1:8080"],
+    allow_origins=ALLOWED_CORS_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -336,6 +387,77 @@ def _store_cached_bundle(payload: Dict[str, Any]) -> None:
     BUNDLE_CACHE["expires_at"] = time.time() + MERCURIO_BUNDLE_CACHE_TTL_S
 
 
+def _is_http_success(response: Any) -> bool:
+    is_success = getattr(response, "is_success", None)
+    if isinstance(is_success, bool):
+        return is_success
+    status_code = getattr(response, "status_code", 0)
+    return 200 <= int(status_code) < 300
+
+
+async def _fetch_security_data(client: httpx.AsyncClient, client_ip: str) -> Dict[str, Any]:
+    security_data: Dict[str, Any] = {
+        "status": "PROTECTED",
+        "shield_level": "OPTIMAL",
+        "client_ip": client_ip,
+    }
+    try:
+        sec_res = await client.get(
+            HEIMDALL_CHECK_URL,
+            params={"ip": client_ip},
+            timeout=REQUEST_TIMEOUT_DEFAULT,
+        )
+        if _is_http_success(sec_res):
+            parsed = sec_res.json()
+            if isinstance(parsed, dict):
+                security_data = parsed
+    except (httpx.HTTPError, ValueError) as exc:
+        logger.warning("Heimdall indisponível, fallback local ativado: %s", exc)
+    return security_data
+
+
+async def _fetch_tas_trends(client: httpx.AsyncClient) -> List[Dict[str, Any]]:
+    if _is_circuit_open("tas"):
+        logger.info("TAS em cooldown de circuit breaker")
+        return []
+
+    try:
+        tas_res = await client.get(TAS_TRENDS_URL, timeout=REQUEST_TIMEOUT_DEFAULT)
+        if _is_http_success(tas_res):
+            lyv_trends = _normalize_tas_trends(tas_res.json())
+            _mark_source_success("tas")
+            return lyv_trends
+        _mark_source_failure("tas")
+    except (httpx.HTTPError, ValueError) as exc:
+        logger.info("TAS indisponível: %s", exc)
+        _mark_source_failure("tas")
+    return []
+
+
+async def _fetch_iris_data(
+    client: httpx.AsyncClient,
+) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+    if _is_circuit_open("iris"):
+        logger.info("IRIS em cooldown de circuit breaker")
+        return [], []
+
+    try:
+        iris_res = await client.get(IRIS_SCAN_URL, timeout=REQUEST_TIMEOUT_DEFAULT * 2)
+        if _is_http_success(iris_res):
+            iris_payload = iris_res.json()
+            external_trends = _normalize_iris_trends(iris_payload)
+            news = _normalize_news_items(
+                iris_payload.get("news", []) if isinstance(iris_payload, dict) else []
+            )
+            _mark_source_success("iris")
+            return external_trends, news
+        _mark_source_failure("iris")
+    except (httpx.HTTPError, ValueError) as exc:
+        logger.error("IRIS indisponível: %s", exc)
+        _mark_source_failure("iris")
+    return [], []
+
+
 @app.get("/")
 async def health():
     return {
@@ -355,52 +477,28 @@ async def get_integrated_bundle(request: Request):
     if cached:
         return cached
 
-    security_data = {"status": "PROTECTED", "shield_level": "OPTIMAL", "client_ip": client_ip}
-    try:
-        sec_res = requests.get(HEIMDALL_CHECK_URL, params={"ip": client_ip}, timeout=REQUEST_TIMEOUT_DEFAULT)
-        if sec_res.ok:
-            security_data = sec_res.json()
-    except requests.RequestException as exc:
-        logger.warning("Heimdall indisponível, fallback local ativado: %s", exc)
+    correlation_id = getattr(request.state, "correlation_id", None) or request.headers.get(
+        CORRELATION_HEADER
+    )
+    outbound_headers: Dict[str, str] = {}
+    if correlation_id:
+        outbound_headers[CORRELATION_HEADER] = str(correlation_id)
 
-    lyv_trends: List[Dict[str, Any]] = []
-    external_trends: List[Dict[str, Any]] = []
-    news: List[Dict[str, Any]] = []
+    async with httpx.AsyncClient(
+        timeout=httpx.Timeout(REQUEST_TIMEOUT_DEFAULT * 2),
+        headers=outbound_headers,
+    ) as client:
+        security_data, lyv_trends, (external_trends, news) = await asyncio.gather(
+            _fetch_security_data(client, client_ip),
+            _fetch_tas_trends(client),
+            _fetch_iris_data(client),
+        )
+
     sources: List[str] = []
-
-    if not _is_circuit_open("tas"):
-        try:
-            tas_res = requests.get(TAS_TRENDS_URL, timeout=REQUEST_TIMEOUT_DEFAULT)
-            if tas_res.ok:
-                lyv_trends = _normalize_tas_trends(tas_res.json())
-                if lyv_trends:
-                    sources.append("LYV_NETWORK")
-                _mark_source_success("tas")
-            else:
-                _mark_source_failure("tas")
-        except requests.RequestException as exc:
-            logger.info("TAS indisponível: %s", exc)
-            _mark_source_failure("tas")
-    else:
-        logger.info("TAS em cooldown de circuit breaker")
-
-    if not _is_circuit_open("iris"):
-        try:
-            iris_res = requests.get(IRIS_SCAN_URL, timeout=REQUEST_TIMEOUT_DEFAULT * 2)
-            if iris_res.ok:
-                iris_payload = iris_res.json()
-                external_trends = _normalize_iris_trends(iris_payload)
-                news = _normalize_news_items(iris_payload.get("news", []))
-                if external_trends or news:
-                    sources.append("EXTERNAL_FEEDS")
-                _mark_source_success("iris")
-            else:
-                _mark_source_failure("iris")
-        except requests.RequestException as exc:
-            logger.error("IRIS indisponível: %s", exc)
-            _mark_source_failure("iris")
-    else:
-        logger.info("IRIS em cooldown de circuit breaker")
+    if lyv_trends:
+        sources.append("LYV_NETWORK")
+    if external_trends or news:
+        sources.append("EXTERNAL_FEEDS")
 
     final_trends = _rank_weighted_trends([*lyv_trends, *external_trends])
 

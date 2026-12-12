@@ -8,7 +8,9 @@ Endpoint principal: POST /v1/chat/ask
 import os
 import sys
 import logging
+from collections import OrderedDict
 from datetime import datetime
+from pathlib import Path
 from typing import Optional, List, Dict, Any
 
 logging.basicConfig(
@@ -21,6 +23,42 @@ from fastapi import FastAPI, Query, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
+DEFAULT_CORS_ORIGINS = "http://localhost:8080,http://127.0.0.1:8080"
+
+
+def _parse_cors_origins(env_var: str, default: str = DEFAULT_CORS_ORIGINS) -> List[str]:
+    raw = os.getenv(env_var, default)
+    origins: List[str] = []
+    for item in raw.split(","):
+        origin = item.strip()
+        if not origin:
+            continue
+        if origin == "*":
+            logger.warning(
+                "Origem wildcard '*' ignorada em %s por incompatibilidade Zero-Trust com allow_credentials=True.",
+                env_var,
+            )
+            continue
+        origins.append(origin)
+    if not origins:
+        origins = [item.strip() for item in default.split(",") if item.strip()]
+    return origins
+
+
+def _read_positive_int_env(
+    env_var: str, default: int, minimum: int = 1, maximum: int = 10000
+) -> int:
+    raw = os.getenv(env_var)
+    if raw is None:
+        return default
+    try:
+        value = int(raw.strip())
+    except ValueError:
+        logger.warning("Valor inválido para %s=%r; usando padrão %d.", env_var, raw, default)
+        return default
+    return max(minimum, min(value, maximum))
+
+
 # ─── Importação do núcleo ZIOS ────────────────────────────────────────────────
 try:
     from core.zios import ZiosOrchestrator
@@ -31,31 +69,77 @@ except Exception as e:
     logger.warning(f"⚠️ ZiosOrchestrator indisponível ({e}). Usando fallback.")
 
 # ─── Importação do Heimdall (segurança) ───────────────────────────────────────
-try:
-    from heimdall import attach_heimdall, settings_from_env, ThreatDetector
-except ImportError:
-    attach_heimdall = lambda *args, **kwargs: False
+def _load_heimdall():
+    try:
+        from heimdall import attach_heimdall, settings_from_env, ThreatDetector
+        return attach_heimdall, settings_from_env, ThreatDetector
+    except ModuleNotFoundError as exc:
+        if exc.name != "heimdall":
+            raise
+        repo_root = Path(__file__).resolve().parent.parent
+        if (repo_root / "heimdall").is_dir():
+            repo_root_str = str(repo_root)
+            if repo_root_str not in sys.path:
+                sys.path.insert(0, repo_root_str)
+            from heimdall import attach_heimdall, settings_from_env, ThreatDetector
+            return attach_heimdall, settings_from_env, ThreatDetector
 
-    class ThreatDetector:
-        @classmethod
-        def from_cidrs(cls, cidrs):
-            return cls()
+        logger.warning(
+            "Pacote 'heimdall' indisponível no ambiente isolado; usando fallback de segurança."
+        )
 
-        def evaluate_ip(self, ip):
-            class Verdict:
-                allowed = True
-                reason = "Heimdall indisponível"
-            return Verdict()
+        def _fallback_attach_heimdall(*args, **kwargs) -> bool:
+            return False
 
-    def settings_from_env():
-        class Settings:
-            blocked_networks = set()
-        return Settings()
+        class _FallbackThreatDetector:
+            @classmethod
+            def from_cidrs(cls, cidrs):
+                return cls()
 
-# ─── Memória de Sessão em memória (por user_id) ───────────────────────────────
+            def evaluate_ip(self, ip):
+                class Verdict:
+                    allowed = True
+                    reason = "Heimdall indisponível"
+                return Verdict()
+
+        def _fallback_settings_from_env():
+            class Settings:
+                blocked_networks = set()
+            return Settings()
+
+        return _fallback_attach_heimdall, _fallback_settings_from_env, _FallbackThreatDetector
+
+
+attach_heimdall, settings_from_env, ThreatDetector = _load_heimdall()
+
+# ─── Memória de Sessão em memória (por user_id, com limite LRU) ───────────────
 # Estrutura: { user_id: [{"role": "user"|"zios", "text": str}, ...] }
-SESSION_MEMORY: Dict[str, List[Dict[str, str]]] = {}
-MAX_SESSION_HISTORY = 20  # Mantém as últimas 20 mensagens por sessão
+SESSION_MEMORY: "OrderedDict[str, List[Dict[str, str]]]" = OrderedDict()
+MAX_SESSION_HISTORY = _read_positive_int_env(
+    "ZIOS_MAX_SESSION_HISTORY", default=20, minimum=2, maximum=200
+)
+MAX_ACTIVE_SESSIONS = _read_positive_int_env(
+    "ZIOS_MAX_ACTIVE_SESSIONS", default=500, minimum=1, maximum=10000
+)
+MAX_MESSAGE_CHARS = _read_positive_int_env(
+    "ZIOS_MAX_MESSAGE_CHARS", default=4000, minimum=100, maximum=32000
+)
+
+
+def _append_session_message(user_id: str, role: str, text: str) -> List[Dict[str, str]]:
+    if user_id in SESSION_MEMORY:
+        SESSION_MEMORY.move_to_end(user_id)
+    else:
+        while len(SESSION_MEMORY) >= MAX_ACTIVE_SESSIONS:
+            SESSION_MEMORY.popitem(last=False)
+        SESSION_MEMORY[user_id] = []
+
+    history = SESSION_MEMORY[user_id]
+    history.append({"role": role, "text": text[:MAX_MESSAGE_CHARS]})
+    if len(history) > MAX_SESSION_HISTORY:
+        SESSION_MEMORY[user_id] = history[-MAX_SESSION_HISTORY:]
+    return SESSION_MEMORY[user_id]
+
 
 # ─── Modelos Pydantic ─────────────────────────────────────────────────────────
 class ChatRequest(BaseModel):
@@ -84,16 +168,17 @@ app = FastAPI(
     version="3.0.0"
 )
 
+heimdall_active = attach_heimdall(app, service_name="zios")
 try:
-    heimdall_active = attach_heimdall(app, service_name="zios")
     _heimdall_detector = ThreatDetector.from_cidrs(settings_from_env().blocked_networks)
-except Exception:
-    heimdall_active = False
+except Exception as exc:
+    logger.warning("Falha ao configurar ThreatDetector do Heimdall: %s", exc)
     _heimdall_detector = ThreatDetector.from_cidrs(set())
 
+cors_origins = _parse_cors_origins("ZIOS_CORS_ALLOW_ORIGINS")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -152,12 +237,8 @@ async def chat_ask(req: ChatRequest):
     if not message:
         raise HTTPException(status_code=400, detail="Mensagem não pode ser vazia.")
 
-    # Inicializa sessão se não existir
-    if user_id not in SESSION_MEMORY:
-        SESSION_MEMORY[user_id] = []
-
-    # Adiciona mensagem do usuário ao histórico
-    SESSION_MEMORY[user_id].append({"role": "user", "text": message})
+    # Adiciona mensagem do usuário ao histórico com limite LRU padronizado
+    session_history = _append_session_message(user_id, "user", message)
 
     # Tenta processar com o núcleo real do ZIOS
     response_text = ""
@@ -169,7 +250,7 @@ async def chat_ask(req: ChatRequest):
             context = {
                 "user_id": user_id,
                 "mode": req.mode,
-                "session_history": SESSION_MEMORY[user_id][-10:],  # Últimas 10 mensagens
+                "session_history": session_history[-10:],  # Últimas 10 mensagens
                 **(req.context or {})
             }
 
@@ -185,12 +266,8 @@ async def chat_ask(req: ChatRequest):
         response_text = _zios_fallback(message)
         engine_used = "ZIOS_FALLBACK"
 
-    # Adiciona resposta do ZIOS ao histórico
-    SESSION_MEMORY[user_id].append({"role": "zios", "text": response_text})
-
-    # Limita o histórico ao máximo configurado
-    if len(SESSION_MEMORY[user_id]) > MAX_SESSION_HISTORY:
-        SESSION_MEMORY[user_id] = SESSION_MEMORY[user_id][-MAX_SESSION_HISTORY:]
+    # Adiciona resposta do ZIOS ao histórico respeitando limites de sessão e histórico
+    session_history = _append_session_message(user_id, "zios", response_text)
 
     return ChatResponse(
         user_id=user_id,
@@ -199,14 +276,18 @@ async def chat_ask(req: ChatRequest):
         mode=req.mode,
         timestamp=datetime.now().isoformat(),
         engine=engine_used,
-        session_length=len(SESSION_MEMORY[user_id])
+        session_length=len(session_history)
     )
 
 
 @app.get("/v1/chat/history/{user_id}")
 async def get_chat_history(user_id: str):
     """Retorna o histórico de sessão de um usuário."""
-    history = SESSION_MEMORY.get(user_id, [])
+    if user_id in SESSION_MEMORY:
+        SESSION_MEMORY.move_to_end(user_id)
+        history = list(SESSION_MEMORY[user_id])
+    else:
+        history = []
     return {
         "user_id": user_id,
         "history": history,

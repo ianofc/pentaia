@@ -6,8 +6,12 @@ REQUEST_TIMEOUT_DEFAULT = float(os.getenv("MERCURIO_TIMEOUT", "2.5"))
 
 # Endpoints internos (docker-first com fallback local)
 TAS_TRENDS_URL = os.getenv("TAS_TRENDS_URL", "http://tas:8001/api/v1/recommend/trends")
-IRIS_SCAN_URL = os.getenv("IRIS_SCAN_URL", "http://iris:8003/scan/full")
+IRIS_URL = os.getenv("IRIS_URL", "http://iris:8003").rstrip("/")
+IRIS_SCAN_URL = os.getenv("IRIS_SCAN_URL", f"{IRIS_URL}/scan/full")
 HEIMDALL_CHECK_URL = os.getenv("HEIMDALL_CHECK_URL", "http://zios:8002/v1/proactive/heimdall/check")
+
+# Observabilidade / Correlação distribuída (CHRONOS)
+CORRELATION_HEADER = os.getenv("MERCURIO_CORRELATION_HEADER", "X-Correlation-ID")
 
 # Política de priorização por origem
 MERCURIO_WEIGHT_LYV = int(os.getenv("MERCURIO_WEIGHT_LYV", "3"))
@@ -22,12 +26,12 @@ MERCURIO_CIRCUIT_FAILURE_LIMIT = int(os.getenv("MERCURIO_CIRCUIT_FAILURE_LIMIT",
 # aliases de tópicos (formato: "ia:inteligencia-artificial,ai")
 MERCURIO_TOPIC_ALIASES = os.getenv("MERCURIO_TOPIC_ALIASES", "")
 
-# CORS
+# CORS (nunca combinar '*' com allow_credentials=True)
 CORS_ALLOW_ORIGINS = [
     origin.strip()
     for origin in os.getenv(
         "MERCURIO_CORS_ALLOW_ORIGINS",
         "http://localhost:8080,http://127.0.0.1:8080",
     ).split(",")
-    if origin.strip()
+    if origin.strip() and origin.strip() != "*"
 ]

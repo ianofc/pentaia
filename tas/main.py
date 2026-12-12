@@ -4,11 +4,13 @@ TAS - Thalamus Accumbens SARA System
 Entry point unificado para Docker e desenvolvimento local
 """
 
+import math
 import os
 import sys
 import logging
 from contextlib import asynccontextmanager
 from datetime import datetime
+from pathlib import Path
 from typing import List, Optional
 
 from fastapi import FastAPI
@@ -24,6 +26,42 @@ logging.basicConfig(
     ]
 )
 logger = logging.getLogger("TAS_MAIN")
+
+DEFAULT_CORS_ORIGINS = "http://localhost:8080,http://127.0.0.1:8080"
+
+
+def _parse_cors_origins(raw: Optional[str]) -> List[str]:
+    origins = [
+        origin.strip()
+        for origin in (raw or DEFAULT_CORS_ORIGINS).split(",")
+        if origin.strip() and origin.strip() != "*"
+    ]
+    return origins or ["http://localhost:8080", "http://127.0.0.1:8080"]
+
+
+def _load_attach_heimdall():
+    try:
+        from heimdall import attach_heimdall as _attach
+        return _attach
+    except ImportError:
+        repo_root = Path(__file__).resolve().parents[1]
+        if (repo_root / "heimdall").is_dir() and str(repo_root) not in sys.path:
+            sys.path.insert(0, str(repo_root))
+            try:
+                from heimdall import attach_heimdall as _attach
+                return _attach
+            except ImportError:
+                pass
+
+    def _fallback_attach_heimdall(*args, **kwargs) -> bool:
+        logger.warning("⚠️ Heimdall não encontrado no PYTHONPATH; executando TAS em modo isolado.")
+        return False
+
+    return _fallback_attach_heimdall
+
+
+attach_heimdall = _load_attach_heimdall()
+CORS_ALLOW_ORIGINS = _parse_cors_origins(os.getenv("TAS_CORS_ALLOW_ORIGINS"))
 
 # --- LIFESPAN: Inicialização e Shutdown elegantes ---
 @asynccontextmanager
@@ -55,10 +93,12 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# CORS
+heimdall_active = attach_heimdall(app, service_name="tas")
+
+# CORS restrito via variável de ambiente TAS_CORS_ALLOW_ORIGINS (Zero-Trust)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=CORS_ALLOW_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -97,11 +137,21 @@ async def health_check():
         engine="TAS_PENTAIA_v2",
         components={
             "thalamus": "ACTIVE",
-            "sara": "ACTIVE", 
-            "accumbens": "ACTIVE"
+            "sara": "ACTIVE",
+            "accumbens": "ACTIVE",
+            "heimdall": "ACTIVE" if heimdall_active else "INACTIVE",
         },
         timestamp=datetime.now().isoformat()
     )
+
+
+@app.get("/health")
+async def health():
+    return {
+        "status": "online",
+        "service": "tas",
+        "security": {"heimdall": "active" if heimdall_active else "inactive"},
+    }
 
 @app.get("/api/v1/recommend/trends", response_model=TrendsResponse)
 async def get_trends():
@@ -177,7 +227,6 @@ async def get_trends():
             eng_num = 1.0
         
         # Fórmula Accumbens: afinidade * log(engagement + 1)
-        import math
         return trend.sara_score * math.log(eng_num + 1)
     
     sorted_trends = sorted(raw_trends, key=dopamine_score, reverse=True)
@@ -209,7 +258,7 @@ if __name__ == "__main__":
     
     port = int(os.getenv("PORT", "8001"))
     host = os.getenv("HOST", "0.0.0.0")
-    reload = os.getenv("RELOAD", "true").lower() == "true"
+    reload = os.getenv("RELOAD", "false").lower() == "true"
     
     logger.info(f"🚀 Iniciando TAS em {host}:{port} (reload={reload})")
     
