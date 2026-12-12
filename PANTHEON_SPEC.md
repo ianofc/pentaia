@@ -20,11 +20,11 @@ O **Pantheon IO** opera como um **sistema nervoso multi-agente em Runtime** capa
 
 ---
 
-## 2. Os 8 Agentes do Pantheon IO (5 Pilares Runtime + 3 Transversais)
+## 2. Os 9 Agentes do Pantheon IO (5 Pilares Runtime + 4 Transversais)
 
 | Agente | Camada | Papel no Fluxo | Implementação Real no Repositório |
 | :--- | :--- | :--- | :--- |
-| **ZIOS** | Runtime (`:8002`) | Orquestração cognitiva, raciocínio `google-genai`, proatividade, governança RBAC e auto-evolução | `zios/main.py`, `zios/core/{brain,zios,resonance,safety,coding,event_consumer,self_evolution}.py` |
+| **ZIOS** | Runtime (`:8002`) | **Companheiro conversacional amigão** (tutorial guiado estilo *Age of Empires 1 e 2*) que aprende padrões do usuário e evolui para **decisões autônomas observáveis, confirmáveis ou rejeitáveis pelo usuário**, além de governança RBAC e `EvolutionMesh` | `zios/main.py`, `zios/core/{brain,zios,resonance,safety,coding,event_consumer,self_evolution}.py` |
 | **TAS** | Runtime (`:8001`) | Triagem (**Thalamus**), atenção/embeddings (**SARA**) e priorização (**Accubens**) | `tas/app/main.py`, `tas/app/engines/{thalamus,sara,accubens}/`, `tas/app/services/{recommendation_service,event_triage}.py` |
 | **IRIS** | Runtime (`:8003`) | Percepção, coleta SATTR, webhooks HMAC-SHA256 e scheduler assíncrono | `iris/main.py`, `iris/core/sattr_logic.py`, `iris/collectors/{google_trends,news_api,selenium_bot,webhooks}.py`, `iris/workers/scheduler.py` |
 | **Mercúrio** | Runtime (`:8004`) | Hub agregador assíncrono, barramento Pub/Sub (`MercurioEventBus`), Redis adapter e Broadcaster | `mercurio/main.py`, `mercurio/bus.py`, `mercurio/redis_bus.py`, `mercurio/core/{config,bridge,broadcaster}.py` |
@@ -32,6 +32,7 @@ O **Pantheon IO** opera como um **sistema nervoso multi-agente em Runtime** capa
 | **ATENA** | Transversal | QA, cobertura estrutural, suítes determinísticas offline e matriz de contratos E2E | `*/tests/`, `tests/test_contract_matrix.py`, `tests/test_mesh_runtime.py` + `penta-spec qa` |
 | **MNEMOS** | Transversal | Memória episódica SQLite, consolidação vetorial semântica e ADRs persistentes | `zios/core/memory.py`, `zios/db/vectors/store.py` + `penta-spec memory` |
 | **CHRONOS** | Transversal | Tracing `X-Correlation-ID`, latência `X-Process-Time-Ms`, FinOps LLM e score de saúde | `heimdall/middleware.py`, `zios/core/finops.py` + `penta-spec doctor` |
+| **CLIO** | Transversal | Leitura integral de qualquer projeto e geração de documentação moderna em Markdown (`README.md`, `ARCHITECTURE.md`, `CONTRIBUTING.md`) com badges, Mermaid e backup | `penta-spec-cli/clio_docs.py` + `penta-spec docs` + `/api/cli/docs` |
 
 ---
 
