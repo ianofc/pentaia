@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PentaIA Command Deck — Ecossistema Multi-Agente</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="aurora-bg" aria-hidden="true">
+    <div class="aurora-orb orb-indigo"></div>
+    <div class="aurora-orb orb-sky"></div>
+    <div class="aurora-orb orb-emerald"></div>
+    <div class="aurora-orb orb-violet"></div>
+  </div>
+
+  <div class="app-shell">
+    <header class="glass-card topbar">
+      <div class="brand-block">
+        <div class="brand-emblem" aria-hidden="true">
+          <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="36" height="36" rx="11" fill="url(#pentaGrad)" />
+            <polygon points="18,6 29,14 25,28 11,28 7,14" stroke="#ffffff" stroke-width="2.2" fill="rgba(255,255,255,0.18)" />
+            <circle cx="18" cy="18" r="3.4" fill="#ffffff" />
+            <defs>
+              <linearGradient id="pentaGrad" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#4f46e5" />
+                <stop offset="0.55" stop-color="#0284c7" />
+                <stop offset="1" stop-color="#059669" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title-row">
+            <h1>PentaIA Command Deck</h1>
+            <span class="pill pill-emerald" id="health-pill">Heimdall Ativo</span>
+            <span class="pill pill-indigo">Aurora Glass · Light Mode</span>
+          </div>
+          <p class="subtitle">Ecossistema Multi-Agente (5 Pilares Runtime + ATENA · MNEMOS · CHRONOS + EvolutionMesh + Build-Time CLI)</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-secondary" id="refresh-btn" type="button">Atualizar Malha</button>
+      </div>
+    </header>
+
+    <section class="kpi-grid" aria-label="Indicadores em tempo real">
+      <article class="glass-card kpi-card">
+        <span class="kpi-label">Agentes &amp; Blocos</span>
+        <strong class="kpi-value" id="kpi-agents">9</strong>
+        <span class="kpi-sub" id="kpi-functions">63/63 funções ativas</span>
+      </article>
+      <article class="glass-card kpi-card">
+        <span class="kpi-label">Eventos no Mercúrio</span>
+        <strong class="kpi-value" id="kpi-events">0</strong>
+        <span class="kpi-sub" id="kpi-dead-letters">0 dead letters</span>
+      </article>
+      <article class="glass-card kpi-card">
+        <span class="kpi-label">Decisões ZIOS</span>
+        <strong class="kpi-value" id="kpi-decisions">0</strong>
+        <span class="kpi-sub" id="kpi-deliveries">0 entregas Broadcaster</span>
+      </article>
+      <article class="glass-card kpi-card">
+        <span class="kpi-label">CHRONOS FinOps</span>
+        <strong class="kpi-value" id="kpi-finops">$0.0000</strong>
+        <span class="kpi-sub" id="kpi-finops-calls">0 chamadas LLM</span>
+      </article>
+    </section>
+
+    <section class="section-block">
+      <div class="section-header">
+        <div>
+          <h2>Mapa Vivo dos Agentes</h2>
+          <p class="section-desc">Clique em qualquer agente para inspecionar suas funções reais, protocolos e capacidades auto-implementadas.</p>
+        </div>
+        <div class="filter-pills" role="tablist" aria-label="Filtrar camada">
+          <button class="filter-btn active" data-layer="all" type="button">Todos</button>
+          <button class="filter-btn" data-layer="runtime_pillar" type="button">5 Pilares Runtime</button>
+          <button class="filter-btn" data-layer="cross_cutting" type="button">Transversais</button>
+          <button class="filter-btn" data-layer="build_time" type="button">Build-Time CLI</button>
+        </div>
+      </div>
+      <div class="agents-grid" id="agents-grid"></div>
+    </section>
+
+    <section class="workspace-grid">
+      <article class="glass-card panel">
+        <div class="panel-header">
+          <div>
+            <h2>Ciclo dos 5 Pilares ao Vivo</h2>
+            <p class="panel-sub">IRIS → Heimdall (LGPD/SQLi) → Mercúrio → TAS → ZIOS → Broadcaster</p>
+          </div>
+          <span class="pill pill-sky">Runtime E2E</span>
+        </div>
+
+        <div class="preset-row">
+          <button class="chip" type="button" data-signal-preset="pii">Testar PII (CPF + E-mail)</button>
+          <button class="chip chip-danger" type="button" data-signal-preset="sqli">Testar Bloqueio SQLi</button>
+          <button class="chip" type="button" data-signal-preset="trend">Sinal de Tendência Normal</button>
+        </div>
+
+        <form id="signal-form" class="form-stack">
+          <div class="form-row-3">
+            <label class="field">
+              <span>Canal IRIS</span>
+              <select id="sig-source">
+                <option value="whatsapp">whatsapp</option>
+                <option value="github">github</option>
+                <option value="production_alert">production_alert</option>
+                <option value="custom">custom</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Projeto / Tenant</span>
+              <select id="sig-project">
+                <option value="hemera-os">hemera-os</option>
+                <option value="lyv">lyv</option>
+                <option value="pentaia">pentaia</option>
+                <option value="rpg-historico">rpg-historico</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Prioridade</span>
+              <select id="sig-priority">
+                <option value="high">high</option>
+                <option value="critical">critical</option>
+                <option value="normal">normal</option>
+                <option value="low">low</option>
+              </select>
+            </label>
+          </div>
+
+          <label class="field">
+            <span>Mensagem / Sinal Bruto</span>
+            <textarea id="sig-summary" rows="3" required>Critical outage alert reported by CPF 123.456.789-01 email ops@escola.edu.br</textarea>
+          </label>
+
+          <button class="btn btn-primary" type="submit">Disparar no Pipeline PentaIA</button>
+        </form>
+
+        <div class="result-box" id="signal-result" hidden></div>
+      </article>
+
+      <article class="glass-card panel">
+        <div class="panel-header">
+          <div>
+            <h2>EvolutionMesh — Auto-Aprendizagem &amp; Auto-Implementação</h2>
+            <p class="panel-sub">Auditado pelo penta-spec-cli (Heimdall v2) + AST Sandbox + ATENA + Rollback</p>
+          </div>
+          <span class="pill pill-violet">Todos os 8 Agentes</span>
+        </div>
+
+        <div class="preset-row">
+          <button class="chip" type="button" data-evo-preset="clean">Código Limpo (Promover)</button>
+          <button class="chip chip-danger" type="button" data-evo-preset="malicious">Código Inseguro (Heimdall Bloqueia)</button>
+          <button class="chip chip-warn" type="button" data-evo-preset="regression">Falha ATENA (Auto-Rollback)</button>
+        </div>
+
+        <form id="evo-form" class="form-stack">
+          <div class="form-row-2">
+            <label class="field">
+              <span>Agente / Microsserviço Alvo</span>
+              <select id="evo-service">
+                <option value="iris">iris</option>
+                <option value="heimdall">heimdall</option>
+                <option value="mercurio">mercurio</option>
+                <option value="tas">tas</option>
+                <option value="zios">zios</option>
+                <option value="atena">atena</option>
+                <option value="mnemos">mnemos</option>
+                <option value="chronos">chronos</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Nome da Capacidade</span>
+              <input id="evo-capability" type="text" value="normalize_slug" required />
+            </label>
+          </div>
+
+          <label class="field">
+            <span>Objetivo da Auto-Implementação</span>
+            <input id="evo-goal" type="text" value="Normalizar slugs de tópicos sem caracteres inválidos" required />
+          </label>
+
+          <label class="field">
+            <span>Código Python Proposto</span>
+            <textarea id="evo-code" class="code-input" rows="4" required>def normalize_slug(raw: str) -> str:
+    return "-".join(raw.lower().strip().split())</textarea>
+          </label>
+
+          <label class="field">
+            <span>Verificação ATENA (executada em sandbox com timeout)</span>
+            <textarea id="evo-verify" class="code-input" rows="2">assert normalize_slug("  PentaIA Mesh  ") == "pentaia-mesh"
+print("ATENA_VERIFIED_OK")</textarea>
+          </label>
+
+          <div class="btn-row">
+            <button class="btn btn-secondary" id="evo-observe-btn" type="button">Registrar Experiência (MNEMOS)</button>
+            <button class="btn btn-primary" type="submit">Auditar &amp; Auto-Implementar</button>
+          </div>
+        </form>
+
+        <div class="result-box" id="evo-result" hidden></div>
+        <div class="capabilities-list" id="capabilities-list"></div>
+      </article>
+    </section>
+
+    <section class="workspace-grid">
+      <article class="glass-card panel">
+        <div class="panel-header">
+          <div>
+            <h2>MNEMOS (Vetores) &amp; CHRONOS (FinOps)</h2>
+            <p class="panel-sub">Busca semântica por cosseno e controle de custos LLM por projeto</p>
+          </div>
+          <span class="pill pill-emerald">Transversais</span>
+        </div>
+
+        <form id="mnemos-form" class="inline-form">
+          <input id="mnemos-query" type="text" placeholder="Buscar na memória semântica (ex.: outage alert, slug)..." required />
+          <button class="btn btn-primary" type="submit">Buscar</button>
+        </form>
+        <div class="mini-list" id="mnemos-hits">
+          <p class="muted-empty">Envie um sinal acima ou faça uma busca para consultar vetores consolidados.</p>
+        </div>
+
+        <hr class="divider" />
+
+        <form id="finops-form" class="form-row-4">
+          <select id="finops-model" aria-label="Modelo">
+            <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+            <option value="gemini-2.5-pro">gemini-2.5-pro</option>
+          </select>
+          <select id="finops-project" aria-label="Projeto">
+            <option value="hemera-os">hemera-os</option>
+            <option value="lyv">lyv</option>
+            <option value="pentaia">pentaia</option>
+          </select>
+          <input id="finops-tokens" type="number" min="100" step="500" value="4000" aria-label="Tokens entrada" />
+          <button class="btn btn-secondary" type="submit">+ Registrar Uso LLM</button>
+        </form>
+        <div class="result-box" id="finops-result" hidden></div>
+      </article>
+
+      <article class="glass-card panel">
+        <div class="panel-header">
+          <div>
+            <h2>Barramento Mercúrio &amp; Dead Letters</h2>
+            <p class="panel-sub">Trilha sanitizada em tempo real com X-Correlation-ID propagado</p>
+          </div>
+          <span class="pill pill-indigo">Pub/Sub Live</span>
+        </div>
+
+        <div class="stream-tabs">
+          <button class="tab-btn active" data-stream="events" type="button">Eventos Sanitizados</button>
+          <button class="tab-btn" data-stream="dead_letters" type="button">Dead Letters / Bloqueios</button>
+        </div>
+
+        <div class="event-stream" id="event-stream">
+          <p class="muted-empty">Nenhum evento trafegado ainda. Dispare um sinal no painel ao lado.</p>
+        </div>
+      </article>
+    </section>
+  </div>
+
+  <dialog class="glass-modal" id="agent-modal">
+    <div class="modal-header">
+      <div>
+        <h3 id="modal-title">Agente</h3>
+        <p class="panel-sub" id="modal-subtitle"></p>
+      </div>
+      <button class="btn btn-secondary" id="modal-close" type="button">Fechar</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+  </dialog>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
