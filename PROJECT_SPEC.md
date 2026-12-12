@@ -39,19 +39,17 @@ pentaia/
   - Toda alteração em contrato de API entre nós deve vir acompanhada de teste automatizado determinístico (sem depender de rede externa ou chaves reais).
 
 ## 4. Estado Atual vs. Lacunas Detectadas
-- **Diagnóstico CHRONOS atual:** Score `100/100` (`0 CRITICAL`, `0 WARNING`, `python -m pytest -v` com **26/26 testes verdes** em `heimdall`, `iris`, `mercurio`, `tas` e `zios`).
+- **Diagnóstico CHRONOS atual:** Score `100/100` (`0 CRITICAL`, `0 WARNING`, `python -m pytest -v` 100% verde em todos os pilares + matriz de contratos + `PentaIAMeshRuntime`).
 - **Implementado:**
-  - Fundação de higiene e testes: `.gitignore` e `pyproject.toml` na raiz (`pythonpath = ["."]`) + remoção do índice git de `.env`, `*.db`, `*.backup` e `__pycache__/*.pyc` legados.
-  - `heimdall`: núcleo de middleware Zero-Trust, validação de senha/token, CIDR blocklist, rate limiter em memória, redação de logs, headers CHRONOS (`X-Correlation-ID`, `X-Process-Time-Ms`) e 8 testes passando.
-  - `iris`: endpoints `GET /` e `GET /scan/full` com CORS via env (`IRIS_CORS_ALLOW_ORIGINS`), `attach_heimdall()`, SDK oficial `google-genai` (`gemini-2.5-flash`), decaimento temporal real e 5 testes determinísticos de contrato (`iris/tests/test_iris_api.py`).
-  - `mercurio`: endpoint `GET /api/v1/mercurio/bundle` 100% assíncrono (`httpx.AsyncClient` + `asyncio.gather`), `attach_heimdall()`, `IRIS_URL` em `core/config.py`, normalização ponderada, cache TTL, circuit breaker e 6 testes determinísticos (`mercurio/tests/test_mercurio_bundle.py`).
-  - `tas`: pipeline real Thalamus + SARA + Accumbens em `tas/app/`, CORS restrito via env + `attach_heimdall()` em `tas/main.py`, `SentenceTransformer` lazy/opt-in (`SARA_LOAD_LOCAL_MODEL`), `tas/Dockerfile` apontando para `app.main:app` sem `--reload` hardcoded e 5 testes unitários offline.
-  - `zios`: endpoints de chat/histórico/proativo com CORS via env, SDK oficial `google-genai` em `zios/core/brain.py`, memória persistente SQLite (MNEMOS) em `zios/core/memory.py`, guardrails em `zios/core/safety.py`, `ZiosSelfCoder` auditado por `penta-spec-cli` (Heimdall v2 + AST + timeout) em `zios/core/coding.py` e 2 testes em `zios/tests/test_self_coder.py`.
-- **Lacunas remanescentes (`[PENDENTE / NÃO IMPLEMENTADO]`):**
-  - **[PENDENTE / NÃO IMPLEMENTADO]** Persistência distribuída (Redis real) para cache/Pub-Sub no `mercurio` (`mercurio/core/broadcaster.py` real) e para auditoria/rate limit distribuído no `heimdall`.
-  - **[PENDENTE / NÃO IMPLEMENTADO]** Limpeza da pasta com typo legado `heimdall/secutiry/` e unificação completa de `tas/main.py` com `tas/app/main.py`.
-  - **[PENDENTE / NÃO IMPLEMENTADO]** Scheduler assíncrono de coleta do `iris`, FinOps de LLM (**CHRONOS**) e `docker-compose.yml` unificado na raiz com empacotamento do módulo `heimdall`.
-  - **[PENDENTE / NÃO IMPLEMENTADO]** Rotação de credenciais previamente presentes nos arquivos `.env` legados do histórico git anterior.
+  - Fundação e Infraestrutura: `.gitignore`, `.env.example`, `pyproject.toml`, `docker-compose.yml` unificado na raiz (Redis + PostgreSQL/pgvector + `tas`/`zios`/`iris`/`mercurio` em rede `pentaia-mesh`), `PENTAIA_SPEC.md`, `AGENTS_BLUEPRINT.md`, `agents_skeleton.py` (`63/63` funções implementadas, `0` pendentes) e `pentaia_bootstrap.py` (`PentaIAMeshRuntime`).
+  - `heimdall`: middleware Zero-Trust + headers CHRONOS (`X-Correlation-ID`, `X-Process-Time-Ms`), auth/CIDR/rate limit, sanitizador LGPD/PII e guarda CRUD (`heimdall/sanitizer.py`), JWT HS256 & RBAC multi-tenant (`heimdall/rbac.py`), rate limit & auditoria distribuídos Redis com fallback local (`heimdall/distributed.py`), pasta typo `heimdall/secutiry/` removida.
+  - `iris`: endpoints `GET /`, `GET /scan/full`, `POST /api/v1/iris/webhooks/{source}` (HMAC-SHA256) e `/api/v1/iris/scheduler/{status,trigger}`, CORS via env, `attach_heimdall()`, SDK oficial `google-genai` (`gemini-2.5-flash`).
+  - `mercurio`: `GET /api/v1/mercurio/bundle` assíncrono (`httpx.AsyncClient`), `MercurioEventBus` Pub/Sub com gate Heimdall (`mercurio/bus.py`), `RedisEventBusAdapter` (`mercurio/redis_bus.py`), `Broadcaster` assíncrono com guarda SSRF/allowlist (`mercurio/core/broadcaster.py`), endpoints `/api/v1/mercurio/events`, `/events/schema` e `/mesh/health`.
+  - `tas`: pipeline real Thalamus + SARA (lazy offline) + Accumbens em `tas/app/main.py` (com `attach_heimdall()` e CORS via env), `TasEventTriageService` (`tas/app/services/event_triage.py`).
+  - `zios`: chat/histórico/proativo com `google-genai`, memória SQLite MNEMOS (`zios/core/memory.py`) + vetores semânticos (`zios/db/vectors/store.py`), `ZiosEventConsumer` (`zios/core/event_consumer.py`), CHRONOS FinOps (`zios/core/finops.py`), `ZiosSelfCoder` (`zios/core/coding.py`) e **Malha Universal de Auto-Aprendizagem e Auto-Implementação Segura (`zios/core/self_evolution.py` · `EvolutionMesh`)** + API REST de governança protegida por JWT/RBAC em `zios/main.py`.
+- **Lacunas operacionais externas (`[PENDENTE / NÃO IMPLEMENTADO]`):**
+  - **[PENDENTE / NÃO IMPLEMENTADO]** Rotação de credenciais previamente presentes nos arquivos `.env` legados do histórico git anterior antes do `git push`.
+  - **[PENDENTE / NÃO IMPLEMENTADO]** Conectores de produção específicos de terceiros (ex.: Meta WhatsApp Cloud API / SMTP prod) — o `Broadcaster` já suporta webhooks HTTPS com allowlist.
 
 ## 5. Critério de Pronto (DoD) & Prompt de Inicialização
 - **DoD:**

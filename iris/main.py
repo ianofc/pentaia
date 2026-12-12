@@ -7,15 +7,25 @@ from datetime import datetime
 from pathlib import Path
 
 import uvicorn
-from fastapi import FastAPI, HTTPException, Response
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+
+_REPO_ROOT = str(Path(__file__).resolve().parent.parent)
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
 
 try:
     from iris.core.sattr_logic import SATTR
+    from iris.collectors.webhooks import IrisWebhookIngestor
+    from iris.workers.scheduler import IrisAsyncScheduler
 except ModuleNotFoundError as exc:
-    if exc.name not in {"iris", "iris.core", "iris.core.sattr_logic"}:
+    if exc.name not in {"iris", "iris.core", "iris.core.sattr_logic", "iris.collectors", "iris.workers"}:
         raise
     from core.sattr_logic import SATTR
+    from collectors.webhooks import IrisWebhookIngestor
+    from workers.scheduler import IrisAsyncScheduler
+
+from mercurio.bus import MercurioEventBus
 
 # --- CONFIGURAÇÃO DE LOGGING DE ALTA DISPONIBILIDADE ---
 logging.basicConfig(
@@ -66,9 +76,21 @@ def _load_attach_heimdall():
         return None
 
 
-# --- INSTANCIAÇÃO DO CORE SATTR ---
+# --- INSTANCIAÇÃO DO CORE SATTR, BARRAMENTO, WEBHOOKS E SCHEDULER ---
 # Inicializamos aqui para persistência de memória do motor pytrends
 sattr_engine = SATTR()
+IRIS_EVENT_BUS = MercurioEventBus()
+IRIS_WEBHOOK_INGESTOR = IrisWebhookIngestor(
+    bus=IRIS_EVENT_BUS,
+    webhook_secret=os.getenv("IRIS_WEBHOOK_SECRET") or None,
+    default_project_id=os.getenv("IRIS_DEFAULT_PROJECT_ID", "pentaia"),
+)
+IRIS_SCHEDULER = IrisAsyncScheduler(
+    scan_fn=lambda: sattr_engine.perform_scan(),
+    interval_s=float(os.getenv("IRIS_SCAN_INTERVAL_S", "300")),
+    bus=IRIS_EVENT_BUS,
+    project_id=os.getenv("IRIS_DEFAULT_PROJECT_ID", "pentaia"),
+)
 
 # --- DEFINIÇÃO DA APP COM METADADOS DE SÉCULO XXII ---
 app = FastAPI(
@@ -144,6 +166,73 @@ async def perform_full_spectrum_scan(response: Response):
                 "remedy": "Verifique a conectividade do nó IRIS com os serviços externos."
             }
         )
+
+
+@app.post("/api/v1/iris/webhooks/{source}", tags=["Webhooks"])
+async def receive_iris_webhook(source: str, request: Request):
+    """Recebe webhooks (WhatsApp, GitHub, alertas), valida HMAC e publica sob Heimdall."""
+    raw_body = await request.body()
+    try:
+        payload = await request.json()
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail="Payload JSON inválido.") from exc
+
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail="Payload JSON deve ser um objeto.")
+
+    signature = (
+        request.headers.get("X-PentaIA-Signature")
+        or request.headers.get("X-Hub-Signature-256")
+    )
+    try:
+        event, pub_result = await IRIS_WEBHOOK_INGESTOR.ingest(
+            source,
+            payload,
+            project_id=payload.get("project_id"),
+            correlation_id=request.headers.get("X-Correlation-ID"),
+            signature=signature,
+            raw_body=raw_body,
+        )
+    except PermissionError as exc:
+        raise HTTPException(status_code=401, detail=str(exc)) from exc
+
+    if pub_result is not None and pub_result.blocked:
+        raise HTTPException(
+            status_code=403,
+            detail={"error": "blocked_by_heimdall", "reasons": pub_result.block_reasons},
+        )
+
+    return {
+        "accepted": True,
+        "event": event.model_dump(mode="json"),
+    }
+
+
+@app.get("/api/v1/iris/scheduler/status", tags=["Scheduler"])
+async def get_iris_scheduler_status():
+    """Retorna métricas do agendador assíncrono de coletas do IRIS."""
+    s = IRIS_SCHEDULER.stats
+    return {
+        "runs_completed": s.runs_completed,
+        "runs_failed": s.runs_failed,
+        "events_published": s.events_published,
+        "last_run_at": s.last_run_at.isoformat() if s.last_run_at else None,
+        "last_error": s.last_error,
+        "interval_s": IRIS_SCHEDULER.interval_s,
+    }
+
+
+@app.post("/api/v1/iris/scheduler/trigger", tags=["Scheduler"])
+async def trigger_iris_scheduled_scan():
+    """Dispara uma coleta agendada sob demanda e publica no barramento Mercúrio."""
+    event = await IRIS_SCHEDULER.run_once()
+    if event is None:
+        raise HTTPException(status_code=500, detail=IRIS_SCHEDULER.stats.last_error or "Falha na coleta.")
+    return {
+        "triggered": True,
+        "event": event.model_dump(mode="json"),
+        "runs_completed": IRIS_SCHEDULER.stats.runs_completed,
+    }
 
 # --- BOOTSTRAP DO SISTEMA ---
 if __name__ == "__main__":

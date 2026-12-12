@@ -648,6 +648,26 @@ async def get_mercurio_event_schema():
     return get_event_json_schema()
 
 
+@app.get("/api/v1/mercurio/mesh/health")
+async def get_mercurio_mesh_health():
+    """Telemetria consolidada do barramento, circuit breakers e saúde do hub Mercúrio."""
+    return {
+        "service": SERVICE_NAME,
+        "port": SERVICE_PORT,
+        "heimdall_active": bool(heimdall_active),
+        "events_in_history": len(EVENT_BUS.history(limit=200)),
+        "dead_letters_count": len(EVENT_BUS.dead_letters(limit=200)),
+        "circuit_breakers": {
+            name: {
+                "failures": int(state.get("failures", 0)),
+                "open": time.time() < state.get("cooldown_until", 0.0),
+            }
+            for name, state in SOURCE_STATE.items()
+        },
+        "cache_active": bool(BUNDLE_CACHE.get("payload") is not None and time.time() < BUNDLE_CACHE.get("expires_at", 0.0)),
+    }
+
+
 if __name__ == "__main__":
     import uvicorn
 

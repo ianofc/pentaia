@@ -19,9 +19,9 @@ logging.basicConfig(
 )
 logger = logging.getLogger("ZIOS_MAIN")
 
-from fastapi import FastAPI, Query, HTTPException
+from fastapi import FastAPI, Query, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 DEFAULT_CORS_ORIGINS = "http://localhost:8080,http://127.0.0.1:8080"
 
@@ -198,6 +198,102 @@ def _zios_fallback(message: str) -> str:
             return response
     return f"Processando: '{message[:50]}...'. Meu núcleo neural está sincronizando com os servidores PentaIA. Tente novamente em instantes."
 
+# ─── Importação dos subsistemas autônomos (EvolutionMesh, FinOps, MNEMOS, RBAC) ─
+def _ensure_repo_root() -> None:
+    repo_root = str(Path(__file__).resolve().parent.parent)
+    if repo_root not in sys.path:
+        sys.path.insert(0, repo_root)
+
+
+_ensure_repo_root()
+
+from heimdall.rbac import verify_jwt_rbac
+from mercurio.bus import MercurioEventBus
+from zios.core.finops import ChronosFinOpsTracker
+from zios.core.memory import ZiosMemory
+from zios.core.self_evolution import EvolutionMesh
+from zios.db.vectors import SemanticMemoryStore, consolidate_semantic_memory
+
+ZIOS_EVENT_BUS = MercurioEventBus()
+EVOLUTION_MESH = EvolutionMesh(
+    sandbox_root=os.getenv("ZIOS_EVOLUTION_SANDBOX_DIR", "sandbox/runtime/evolution"),
+    bus=ZIOS_EVENT_BUS,
+)
+FINOPS_TRACKER = ChronosFinOpsTracker(
+    db_path=os.getenv("ZIOS_FINOPS_DB_PATH", ":memory:"),
+)
+SEMANTIC_STORE = SemanticMemoryStore(
+    db_path=os.getenv("ZIOS_VECTORS_DB_PATH", ":memory:"),
+)
+
+
+def _enforce_rbac(
+    request: Request,
+    required_scope: str,
+    *,
+    tenant_id: Optional[str] = None,
+) -> Optional[Dict[str, Any]]:
+    """Valida JWT/RBAC quando ZIOS_REQUIRE_JWT=true ou quando header Authorization é enviado."""
+    require_jwt = os.getenv("ZIOS_REQUIRE_JWT", "false").strip().lower() in {"1", "true", "yes", "on"}
+    auth_header = request.headers.get("authorization", "").strip()
+    if not require_jwt and not auth_header:
+        return None
+    if not auth_header:
+        raise HTTPException(status_code=401, detail="Authorization Bearer JWT obrigatório.")
+
+    verdict = verify_jwt_rbac(
+        auth_header,
+        required_scope,
+        secret=os.getenv("HEIMDALL_JWT_SECRET"),
+        expected_tenant_id=tenant_id,
+    )
+    if not verdict.allowed:
+        status_code = 403 if verdict.reason.startswith("missing_scope") or verdict.reason == "tenant_mismatch" else 401
+        raise HTTPException(status_code=status_code, detail={"error": "rbac_denied", "reason": verdict.reason})
+    return {
+        "subject": verdict.claims.subject if verdict.claims else "",
+        "role": verdict.claims.role if verdict.claims else "",
+        "tenant_id": verdict.claims.tenant_id if verdict.claims else "",
+    }
+
+
+class EvolutionObserveRequest(BaseModel):
+    service_name: str = Field(..., min_length=1)
+    pattern_key: str = Field(..., min_length=1)
+    signal: str = Field(..., min_length=1)
+    outcome: str = "success"
+    latency_ms: float = 0.0
+
+
+class EvolutionProposeRequest(BaseModel):
+    service_name: str = Field(..., min_length=1)
+    capability_name: str = Field(..., min_length=1)
+    goal: str = Field(..., min_length=1)
+    code: str = Field(..., min_length=1)
+    verification_snippet: str = ""
+    project_id: str = "pentaia"
+
+
+class EvolutionRollbackRequest(BaseModel):
+    service_name: str = Field(..., min_length=1)
+    capability_name: str = Field(..., min_length=1)
+    project_id: str = "pentaia"
+
+
+class FinOpsRecordRequest(BaseModel):
+    model: str = "gemini-2.5-flash"
+    tokens_in: int = Field(ge=0)
+    tokens_out: int = Field(ge=0)
+    project_id: str = "pentaia"
+    service_name: str = "zios"
+    latency_ms: float = 0.0
+
+
+class MnemosConsolidateRequest(BaseModel):
+    user_id: str = "anonymous"
+    memory_db_path: Optional[str] = None
+
+
 # ─── Endpoints ────────────────────────────────────────────────────────────────
 
 @app.get("/")
@@ -327,7 +423,154 @@ async def zios_status():
         "memory_system": "synced",
         "resonance_engine": "calibrated",
         "active_sessions": len(SESSION_MEMORY),
-        "gemini": "connected" if ZIOS_CORE_AVAILABLE else "disconnected"
+        "gemini": "connected" if ZIOS_CORE_AVAILABLE else "disconnected",
+        "evolution_mesh": EVOLUTION_MESH.mesh_status(),
+    }
+
+
+@app.get("/api/v1/evolution/mesh")
+async def get_evolution_mesh_status(request: Request):
+    """Status evolutivo de todos os 8 agentes/microsserviços (consumido pelo IO Hub)."""
+    _enforce_rbac(request, "events:read")
+    return EVOLUTION_MESH.mesh_status()
+
+
+@app.post("/api/v1/evolution/observe")
+async def observe_service_experience(body: EvolutionObserveRequest, request: Request):
+    """Registra experiência de qualquer agente/microsserviço em MNEMOS e avalia gatilho evolutivo."""
+    _enforce_rbac(request, "memory:write")
+    valid_outcome = body.outcome if body.outcome in {"success", "failure", "slow", "gap"} else "success"
+    loop = EVOLUTION_MESH.for_service(body.service_name)
+    res = loop.observe(
+        pattern_key=body.pattern_key,
+        signal=body.signal,
+        outcome=valid_outcome,  # type: ignore[arg-type]
+        latency_ms=body.latency_ms,
+    )
+    return {
+        "service_name": res.service_name,
+        "pattern_key": res.pattern_key,
+        "occurrences": res.occurrences,
+        "should_evolve": res.should_evolve,
+        "semantic_hits": res.semantic_hits,
+    }
+
+
+@app.post("/api/v1/evolution/propose")
+async def propose_self_implementation(body: EvolutionProposeRequest, request: Request):
+    """Submete auto-implementação segura auditada pelo penta-spec-cli (Heimdall v2) + ATENA."""
+    _enforce_rbac(request, "evolution:propose", tenant_id=body.project_id if os.getenv("ZIOS_REQUIRE_JWT") == "true" else None)
+    corr_id = request.headers.get("X-Correlation-ID")
+    loop = EVOLUTION_MESH.for_service(body.service_name)
+    outcome = await loop.self_implement(
+        capability_name=body.capability_name,
+        goal=body.goal,
+        code=body.code,
+        verification_snippet=body.verification_snippet,
+        project_id=body.project_id,
+        correlation_id=corr_id,
+    )
+    if not outcome.audit_passed:
+        raise HTTPException(
+            status_code=403,
+            detail={
+                "error": "blocked_by_heimdall",
+                "service_name": outcome.service_name,
+                "capability_name": outcome.capability_name,
+                "stderr": outcome.stderr,
+            },
+        )
+    return {
+        "service_name": outcome.service_name,
+        "capability_name": outcome.capability_name,
+        "version": outcome.version,
+        "status": outcome.status,
+        "promoted": outcome.promoted,
+        "rolled_back": outcome.rolled_back,
+        "sha256": outcome.sha256,
+        "stdout": outcome.stdout,
+        "stderr": outcome.stderr,
+    }
+
+
+@app.post("/api/v1/evolution/rollback")
+async def rollback_service_capability(body: EvolutionRollbackRequest, request: Request):
+    """Reverte cirurgicamente uma capacidade auto-implementada para a versão anterior."""
+    _enforce_rbac(request, "evolution:propose")
+    loop = EVOLUTION_MESH.for_service(body.service_name)
+    result = await loop.rollback_capability(
+        body.capability_name,
+        project_id=body.project_id,
+        correlation_id=request.headers.get("X-Correlation-ID"),
+    )
+    if not result.get("rolled_back"):
+        raise HTTPException(status_code=404, detail=result)
+    return result
+
+
+@app.post("/api/v1/finops/record")
+async def record_finops_usage(body: FinOpsRecordRequest, request: Request):
+    """Registra consumo LLM no ledger CHRONOS FinOps e emite alerta se ultrapassar orçamento."""
+    _enforce_rbac(request, "events:write")
+    corr_id = request.headers.get("X-Correlation-ID") or "chronos-http-finops"
+    res = await FINOPS_TRACKER.record(
+        model=body.model,
+        tokens_in=body.tokens_in,
+        tokens_out=body.tokens_out,
+        project_id=body.project_id,
+        service_name=body.service_name,
+        latency_ms=body.latency_ms,
+        correlation_id=corr_id,
+        bus=ZIOS_EVENT_BUS,
+    )
+    return {
+        "project_id": res.project_id,
+        "service_name": res.service_name,
+        "model": res.model,
+        "cost_usd": res.cost_usd,
+        "total_project_cost_usd": res.total_project_cost_usd,
+        "budget_limit_usd": res.budget_limit_usd,
+        "budget_status": res.budget_status,
+    }
+
+
+@app.get("/api/v1/finops/summary")
+async def get_finops_summary(request: Request, project_id: Optional[str] = Query(default=None)):
+    """Retorna o consolidado CHRONOS FinOps global ou por projeto."""
+    _enforce_rbac(request, "events:read")
+    return FINOPS_TRACKER.summary(project_id=project_id)
+
+
+@app.post("/api/v1/mnemos/consolidate")
+async def consolidate_user_memory(body: MnemosConsolidateRequest, request: Request):
+    """Consolida memória episódica SQLite de um usuário em vetores semânticos MNEMOS."""
+    _enforce_rbac(request, "memory:write")
+    mem = ZiosMemory(user_id=body.user_id, db_path=body.memory_db_path)
+    return consolidate_semantic_memory(body.user_id, memory=mem, vector_store=SEMANTIC_STORE)
+
+
+@app.get("/api/v1/mnemos/search")
+async def search_semantic_memory(
+    request: Request,
+    user_id: str = Query(...),
+    q: str = Query(..., min_length=1),
+    top_k: int = Query(default=5, ge=1, le=20),
+):
+    """Busca memórias consolidadas MNEMOS por similaridade de cosseno."""
+    _enforce_rbac(request, "memory:read")
+    hits = SEMANTIC_STORE.semantic_search(user_id, q, top_k=top_k)
+    return {
+        "user_id": user_id,
+        "query": q,
+        "hits": [
+            {
+                "memory_id": h.memory_id,
+                "content": h.content,
+                "similarity": h.similarity,
+                "created_at": h.created_at,
+            }
+            for h in hits
+        ],
     }
 
 

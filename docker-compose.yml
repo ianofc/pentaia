@@ -1,0 +1,158 @@
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: pentaia_redis
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - pentaia-mesh
+
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: pentaia_postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-pentaia}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no arquivo .env}
+      POSTGRES_DB: ${POSTGRES_DB:-pentaia_db}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-pentaia} -d ${POSTGRES_DB:-pentaia_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - pentaia-mesh
+
+  tas:
+    build:
+      context: ./tas
+      dockerfile: Dockerfile
+    container_name: pentaia_tas
+    environment:
+      PYTHONPATH: /workspace
+      TAS_CORS_ALLOW_ORIGINS: ${TAS_CORS_ALLOW_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}
+      SARA_LOAD_LOCAL_MODEL: ${SARA_LOAD_LOCAL_MODEL:-false}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-pentaia}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-pentaia_db}
+      REDIS_URL: redis://redis:6379/0
+    volumes:
+      - ./heimdall:/workspace/heimdall:ro
+      - ./mercurio:/workspace/mercurio:ro
+    ports:
+      - "${TAS_PORT:-8001}:8001"
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - pentaia-mesh
+
+  zios:
+    build:
+      context: ./zios
+      dockerfile: Dockerfile
+    container_name: pentaia_zios
+    environment:
+      PYTHONPATH: /workspace
+      PORT: "8002"
+      RELOAD: "false"
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      ZIOS_CORS_ALLOW_ORIGINS: ${ZIOS_CORS_ALLOW_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}
+      ZIOS_REQUIRE_JWT: ${ZIOS_REQUIRE_JWT:-false}
+      HEIMDALL_JWT_SECRET: ${HEIMDALL_JWT_SECRET:-}
+      ZIOS_MEMORY_DB_PATH: /data/zios_memory.db
+      ZIOS_FINOPS_DB_PATH: /data/zios_finops.db
+      ZIOS_VECTORS_DB_PATH: /data/zios_vectors.db
+    volumes:
+      - ./heimdall:/workspace/heimdall:ro
+      - ./mercurio:/workspace/mercurio:ro
+      - zios_data:/data
+    ports:
+      - "${ZIOS_PORT:-8002}:8002"
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8002/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - pentaia-mesh
+
+  iris:
+    build:
+      context: ./iris
+      dockerfile: Dockerfile
+    container_name: pentaia_iris
+    environment:
+      PYTHONPATH: /workspace
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      IRIS_CORS_ALLOW_ORIGINS: ${IRIS_CORS_ALLOW_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}
+      IRIS_WEBHOOK_SECRET: ${IRIS_WEBHOOK_SECRET:-}
+    volumes:
+      - ./heimdall:/workspace/heimdall:ro
+      - ./mercurio:/workspace/mercurio:ro
+    ports:
+      - "${IRIS_PORT:-8003}:8003"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8003/', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - pentaia-mesh
+
+  mercurio:
+    build:
+      context: ./mercurio
+      dockerfile: Dockerfile
+    container_name: pentaia_mercurio
+    environment:
+      PYTHONPATH: /workspace
+      MERCURIO_PORT: "8004"
+      MERCURIO_REDIS_URL: redis://redis:6379/0
+      TAS_TRENDS_URL: http://tas:8001/api/v1/recommend/trends
+      IRIS_URL: http://iris:8003
+      HEIMDALL_CHECK_URL: http://zios:8002/v1/proactive/heimdall/check
+      MERCURIO_CORS_ALLOW_ORIGINS: ${MERCURIO_CORS_ALLOW_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}
+    volumes:
+      - ./heimdall:/workspace/heimdall:ro
+    ports:
+      - "${MERCURIO_PORT:-8004}:8004"
+    depends_on:
+      redis:
+        condition: service_healthy
+      tas:
+        condition: service_healthy
+      zios:
+        condition: service_healthy
+      iris:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8004/', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - pentaia-mesh
+
+volumes:
+  zios_data:
+
+networks:
+  pentaia-mesh:
+    driver: bridge
