@@ -1,6 +1,6 @@
 # 🏛️ Pantheon IO — Ecossistema Multi-Agente de Inteligência & Segurança
 
-> *(Anteriormente **PentaIA** — renomeado para **Pantheon IO** após evoluir dos 5 pilares de Runtime para 9 agentes + Malha de Auto-Evolução Segura `EvolutionMesh` + Command Deck Aurora Glass.)*
+> *(Anteriormente **PentaIA** — renomeado para **Pantheon IO** após evoluir dos 5 pilares de Runtime para **10 agentes/blocos** — 5 Pilares Runtime + 4 Transversais + 1 AI Agent CLI Build-Time — com Malha de Auto-Evolução Segura `EvolutionMesh` e Command Deck Aurora Glass.)*
 
 <div align="center">
 
@@ -20,7 +20,7 @@
 ## 📖 Sumário
 
 - [Visão Geral](#-visão-geral)
-- [Os 9 Agentes do Pantheon IO](#-os-9-agentes-do-pantheon-io)
+- [Os 10 Agentes do Pantheon IO](#-os-10-agentes-do-pantheon-io)
   - [ZIOS — O Companheiro Conversacional (Estilo Age of Empires)](#zios--o-companheiro-conversacional-estilo-age-of-empires)
   - [Ciclo de Vida de uma Ação](#ciclo-de-vida-de-uma-ação-fluxo-padrão)
 - [Fronteira Runtime vs. Build-Time (`penta-spec-cli`)](#-fronteira-runtime-vs-build-time-penta-spec-cli)
@@ -39,7 +39,7 @@ Ele combina **orquestração em código Python próprio (sem caixas-pretas)**, *
 
 ---
 
-## 🚀 Os 9 Agentes do Pantheon IO
+## 🚀 Os 10 Agentes do Pantheon IO
 
 ### 5 Pilares de Runtime (`pantheon-io`)
 
@@ -59,6 +59,12 @@ Ele combina **orquestração em código Python próprio (sem caixas-pretas)**, *
 | **MNEMOS** | **Memória Persistente, Vetores & ADRs** | Memória episódica em SQLite ([`zios/core/memory.py`](zios/core/memory.py)), consolidação vetorial semântica por cosseno ([`zios/db/vectors/store.py`](zios/db/vectors/store.py)) e ADRs persistidos em `.penta_memory/memory.json`. |
 | **CHRONOS** | **Observabilidade, Tracing, Doctor & FinOps** | Headers distribuídos `X-Correlation-ID` e `X-Process-Time-Ms` ([`heimdall/middleware.py`](heimdall/middleware.py)), ledger FinOps de tokens/USD por tenant ([`zios/core/finops.py`](zios/core/finops.py)) e diagnóstico de saúde (`penta-spec doctor`). |
 | **CLIO** | **Documentação Moderna Automática** | Lê qualquer repositório por completo (manifestos, rotas, CLI, env vars, Docker, testes) e gera `README.md`, `docs/ARCHITECTURE.md` e `docs/CONTRIBUTING.md` modernos com badges, diagrama Mermaid e backup automático (`penta-spec docs`). |
+
+### 10º Agente — Fábrica Build-Time (`AI Agent CLI · penta-spec-cli`)
+
+| Agente | Porta / Comando | Papel | Implementação Real |
+| :--- | :---: | :--- | :--- |
+| **10. AI Agent CLI** *(Construtor Cirúrgico & Orquestrador Build-Time)* | `:8787` · `penta-spec` / `pantheon-spec` | **Engenharia orientada a contrato e auto-evolução segura de código** | Vive desacoplado em `penta-spec-cli` (v2.0.0): escolhe stack (`stack`), mapeia repos (`scan` → `PROJECT_SPEC.md`), planeja tarefas atômicas (`plan` → `MVP_PLAN.md`), constrói em loop fechado com auto-fix e rollback cirúrgico (`build`/`run`/`rollback`), roda `qa`, `memory`, `doctor`, `docs` (**CLIO**) e audita obrigatoriamente toda auto-implementação proposta pelo `EvolutionMesh`. |
 
 ---
 

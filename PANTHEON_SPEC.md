@@ -20,7 +20,7 @@ O **Pantheon IO** opera como um **sistema nervoso multi-agente em Runtime** capa
 
 ---
 
-## 2. Os 9 Agentes do Pantheon IO (5 Pilares Runtime + 4 Transversais)
+## 2. Os 10 Agentes do Pantheon IO (5 Pilares Runtime + 4 Transversais + 1 Build-Time CLI)
 
 | Agente | Camada | Papel no Fluxo | Implementação Real no Repositório |
 | :--- | :--- | :--- | :--- |
@@ -33,6 +33,7 @@ O **Pantheon IO** opera como um **sistema nervoso multi-agente em Runtime** capa
 | **MNEMOS** | Transversal | Memória episódica SQLite, consolidação vetorial semântica e ADRs persistentes | `zios/core/memory.py`, `zios/db/vectors/store.py` + `penta-spec memory` |
 | **CHRONOS** | Transversal | Tracing `X-Correlation-ID`, latência `X-Process-Time-Ms`, FinOps LLM e score de saúde | `heimdall/middleware.py`, `zios/core/finops.py` + `penta-spec doctor` |
 | **CLIO** | Transversal | Leitura integral de qualquer projeto e geração de documentação moderna em Markdown (`README.md`, `ARCHITECTURE.md`, `CONTRIBUTING.md`) com badges, Mermaid e backup | `penta-spec-cli/clio_docs.py` + `penta-spec docs` + `/api/cli/docs` |
+| **AI Agent CLI** | Build-Time (`:8787`) | Fábrica de engenharia orientada a contrato (`stack`, `scan`, `plan`, `build`/`run`, `audit`/`rollback`, `serve`) e auditoria obrigatória do `EvolutionMesh` | `C:\Users\Ian Santos\Desktop\VSCODE\penta-spec-cli` (`penta-spec` / `pantheon-spec`) |
 
 ---
 
