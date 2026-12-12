@@ -27,6 +27,30 @@ from agents_skeleton import ECOSYSTEM_AGENTS, render_summary
 from heimdall import attach_heimdall
 from pentaia_bootstrap import PentaIAMeshRuntime
 
+
+def _load_penta_spec_cli():
+    """Carrega o pacote global `penta-spec-cli` (Build-Time) sem duplicar sua lógica."""
+    try:
+        import spec_scanner as cli_core  # type: ignore
+
+        return cli_core
+    except ImportError:
+        cli_dir = Path(os.getenv("PENTA_SPEC_CLI_DIR", r"C:\Users\Ian Santos\Desktop\VSCODE\penta-spec-cli"))
+        if cli_dir.is_dir() and str(cli_dir) not in sys.path:
+            sys.path.insert(0, str(cli_dir))
+            import spec_scanner as cli_core  # type: ignore
+
+            return cli_core
+        return None
+
+
+def _resolve_target_project(raw_path: str | None) -> Path:
+    target = Path(raw_path.strip()).expanduser() if raw_path and raw_path.strip() else _REPO_ROOT
+    resolved = target.resolve()
+    if not resolved.exists() or not resolved.is_dir():
+        raise HTTPException(status_code=400, detail=f"Diretório alvo não encontrado: {resolved}")
+    return resolved
+
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s | %(levelname)s | PENTAIA_CONSOLE: %(message)s",
@@ -81,6 +105,14 @@ class FinOpsTrackRequest(BaseModel):
     tokens_out: int = Field(default=450, ge=0)
     project_id: str = Field(default="hemera-os", min_length=1)
     service_name: str = Field(default="zios", min_length=1)
+
+
+class CliProjectRequest(BaseModel):
+    project_path: str = Field(default="")
+
+
+class CliStackRequest(BaseModel):
+    description: str = Field(..., min_length=3)
 
 
 def create_app(*, data_dir: str | Path | None = None) -> FastAPI:
@@ -327,6 +359,50 @@ def create_app(*, data_dir: str | Path | None = None) -> FastAPI:
             "budget_limit_usd": res.budget_limit_usd,
             "budget_status": res.budget_status,
         }
+
+    @application.get("/api/cli/status")
+    async def api_cli_status():
+        cli_core = _load_penta_spec_cli()
+        return {
+            "available": cli_core is not None,
+            "module_path": str(getattr(cli_core, "__file__", "")) if cli_core else None,
+            "default_project": str(_REPO_ROOT),
+            "standalone_url": os.getenv("PENTA_SPEC_CLI_URL", "http://127.0.0.1:8787"),
+        }
+
+    @application.post("/api/cli/doctor")
+    async def api_cli_doctor(body: CliProjectRequest):
+        cli_core = _load_penta_spec_cli()
+        if cli_core is None:
+            raise HTTPException(status_code=503, detail="penta-spec-cli não está instalado neste ambiente.")
+        target = _resolve_target_project(body.project_path)
+        report = cli_core.run_project_doctor(target)
+        return report.model_dump(mode="json")
+
+    @application.post("/api/cli/qa")
+    async def api_cli_qa(body: CliProjectRequest):
+        cli_core = _load_penta_spec_cli()
+        if cli_core is None:
+            raise HTTPException(status_code=503, detail="penta-spec-cli não está instalado neste ambiente.")
+        target = _resolve_target_project(body.project_path)
+        report = cli_core.analyze_qa_coverage(target)
+        return report.model_dump(mode="json")
+
+    @application.post("/api/cli/stack")
+    async def api_cli_stack(body: CliStackRequest):
+        cli_core = _load_penta_spec_cli()
+        if cli_core is None:
+            raise HTTPException(status_code=503, detail="penta-spec-cli não está instalado neste ambiente.")
+        rec = cli_core.choose_project_stack_offline(body.description)
+        return rec.model_dump(mode="json")
+
+    @application.get("/api/cli/memory")
+    async def api_cli_memory(project_path: str = Query(default="")):
+        cli_core = _load_penta_spec_cli()
+        if cli_core is None:
+            raise HTTPException(status_code=503, detail="penta-spec-cli não está instalado neste ambiente.")
+        target = _resolve_target_project(project_path)
+        return cli_core.load_project_memory(target)
 
     return application
 

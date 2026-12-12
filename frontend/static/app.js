@@ -207,6 +207,25 @@ async function refreshCapabilities() {
   });
 }
 
+async function refreshCliStatus() {
+  const { ok, data } = await apiJson("/api/cli/status");
+  if (!ok) return;
+  const pill = document.getElementById("cli-status-pill");
+  const sub = document.getElementById("cli-status-subtitle");
+  const link = document.getElementById("cli-standalone-link");
+  if (data.available) {
+    pill.textContent = "penta-spec-cli Conectado";
+    pill.className = "pill pill-emerald";
+    sub.textContent = `Motor oficial: ${data.module_path}`;
+  } else {
+    pill.textContent = "CLI Indisponível";
+    pill.className = "pill pill-rose";
+  }
+  if (data.standalone_url && link) {
+    link.href = data.standalone_url;
+  }
+}
+
 async function refreshAll() {
   const { ok, data } = await apiJson("/api/overview");
   if (!ok) return;
@@ -215,6 +234,7 @@ async function refreshAll() {
   renderAgents(data.agents);
   renderEventStream(data);
   await refreshCapabilities();
+  await refreshCliStatus();
 }
 
 function bindEvents() {
@@ -409,6 +429,63 @@ function bindEvents() {
         : "status-ok";
     showResult("finops-result", cls, `CHRONOS FinOps (${resp.data?.budget_status || "ok"})`, resp.data);
     await refreshAll();
+  });
+
+  // AI Agent CLI (penta-spec-cli) controles ao vivo
+  document.getElementById("cli-doctor-btn").addEventListener("click", async () => {
+    const project_path = document.getElementById("cli-project-path").value.trim();
+    const resp = await apiJson("/api/cli/doctor", {
+      method: "POST",
+      body: JSON.stringify({ project_path }),
+    });
+    const score = resp.data?.health_score;
+    const cls = resp.ok && score >= 90 ? "status-ok" : resp.ok ? "status-warn" : "status-blocked";
+    showResult(
+      "cli-result",
+      cls,
+      resp.ok ? `CHRONOS Doctor — Score ${score}/100` : "Erro ao rodar Doctor",
+      resp.data
+    );
+  });
+
+  document.getElementById("cli-qa-btn").addEventListener("click", async () => {
+    const project_path = document.getElementById("cli-project-path").value.trim();
+    const resp = await apiJson("/api/cli/qa", {
+      method: "POST",
+      body: JSON.stringify({ project_path }),
+    });
+    showResult(
+      "cli-result",
+      resp.ok ? "status-ok" : "status-blocked",
+      resp.ok ? `ATENA QA — Cobertura Estrutural` : "Erro ao rodar ATENA QA",
+      resp.data
+    );
+  });
+
+  document.getElementById("cli-memory-btn").addEventListener("click", async () => {
+    const project_path = document.getElementById("cli-project-path").value.trim();
+    const resp = await apiJson(`/api/cli/memory?project_path=${encodeURIComponent(project_path)}`);
+    showResult(
+      "cli-result",
+      resp.ok ? "status-ok" : "status-blocked",
+      resp.ok ? "MNEMOS — ADRs & Lições Persistidas (.penta_memory/memory.json)" : "Erro ao ler MNEMOS",
+      resp.data
+    );
+  });
+
+  document.getElementById("cli-stack-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const description = document.getElementById("cli-stack-desc").value.trim();
+    const resp = await apiJson("/api/cli/stack", {
+      method: "POST",
+      body: JSON.stringify({ description }),
+    });
+    showResult(
+      "cli-result",
+      resp.ok ? "status-ok" : "status-blocked",
+      resp.ok ? `Stack Recomendada: ${resp.data?.display_name || resp.data?.stack || ""}` : "Erro no Seletor de Stack",
+      resp.data
+    );
   });
 }
 

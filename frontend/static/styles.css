@@ -466,6 +466,10 @@ textarea:focus {
 }
 
 .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
   border: none;
   border-radius: var(--radius-sm);
   padding: 9px 15px;

@@ -41,6 +41,7 @@
         </div>
       </div>
       <div class="topbar-actions">
+        <a class="btn btn-secondary" id="cli-standalone-link" href="http://127.0.0.1:8787" target="_blank" rel="noopener">Abrir AI Agent CLI (:8787)</a>
         <button class="btn btn-secondary" id="refresh-btn" type="button">Atualizar Malha</button>
       </div>
     </header>
@@ -260,6 +261,43 @@ print("ATENA_VERIFIED_OK")</textarea>
           <p class="muted-empty">Nenhum evento trafegado ainda. Dispare um sinal no painel ao lado.</p>
         </div>
       </article>
+    </section>
+
+    <section class="glass-card panel" aria-label="AI Agent CLI Build-Time">
+      <div class="panel-header">
+        <div>
+          <h2>AI Agent CLI (`penta-spec-cli` v2.0.0 — Build-Time)</h2>
+          <p class="panel-sub" id="cli-status-subtitle">Delegação direta ao motor oficial de engenharia (CHRONOS Doctor, ATENA QA, Seletor de Stack e MNEMOS ADRs)</p>
+        </div>
+        <span class="pill pill-violet" id="cli-status-pill">Build-Time CLI</span>
+      </div>
+
+      <div class="form-row-2">
+        <div class="form-stack">
+          <label class="field">
+            <span>Repositório Alvo (vazio = raiz da PentaIA)</span>
+            <input id="cli-project-path" type="text" placeholder="Ex.: C:\Users\Ian Santos\Desktop\VSCODE\MultiVerso IO\pentaia" />
+          </label>
+          <div class="btn-row">
+            <button class="btn btn-primary" id="cli-doctor-btn" type="button">Rodar CHRONOS Doctor</button>
+            <button class="btn btn-secondary" id="cli-qa-btn" type="button">Rodar ATENA QA</button>
+            <button class="btn btn-secondary" id="cli-memory-btn" type="button">Ver ADRs (MNEMOS)</button>
+          </div>
+        </div>
+
+        <form id="cli-stack-form" class="form-stack">
+          <label class="field">
+            <span>Seletor Oficial de Stack (Python · Node.js TS · Java)</span>
+            <input id="cli-stack-desc" type="text" value="Plataforma SaaS escolar com chat em tempo real e WebSockets" required />
+          </label>
+          <div class="btn-row">
+            <button class="btn btn-secondary" type="submit">Escolher Stack (Offline)</button>
+            <a class="btn btn-secondary" href="http://127.0.0.1:8787" target="_blank" rel="noopener">Abrir Painel Completo CLI (:8787)</a>
+          </div>
+        </form>
+      </div>
+
+      <div class="result-box" id="cli-result" hidden></div>
     </section>
   </div>
 

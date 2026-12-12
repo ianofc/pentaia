@@ -114,3 +114,19 @@ def test_frontend_aurora_light_mode_compliance_and_live_mesh_api(tmp_path: Path)
     )
     assert fin.status_code == 200
     assert fin.json()["cost_usd"] > 0
+
+    # 6. Delegacao ao AI Agent CLI (penta-spec-cli v2.0.0)
+    cli_st = client.get("/api/cli/status")
+    assert cli_st.status_code == 200
+    assert cli_st.json()["available"] is True
+
+    cli_stack = client.post(
+        "/api/cli/stack",
+        json={"description": "Chat em tempo real com Next.js e WebSockets"},
+    )
+    assert cli_stack.status_code == 200
+    assert cli_stack.json()["stack"] == "node"
+
+    cli_mem = client.get("/api/cli/memory")
+    assert cli_mem.status_code == 200
+    assert "notes" in cli_mem.json()
