@@ -43,3 +43,25 @@
 1. **Hemera OS → PentaIA:** via `Hemera_OS/server/src/lib/pentaiaClient.ts` usando `PENTAIA_ZIOS_URL` (`http://127.0.0.1:8002`), `PENTAIA_TAS_URL` (`http://127.0.0.1:8001`) e `PENTAIA_MERCURIO_URL` (`http://127.0.0.1:8004`), com fallback local seguro quando o mesh estiver desligado.
 2. **PentaIA (`ZiosSelfCoder`) → AI Agent CLI:** `zios/core/coding.py` nunca executa código gerado sem antes auditar via `penta-spec-cli` (Heimdall Static & Security v2) e registrar a evolução em `sandbox/evolutions/`.
 3. **IO Hub → AI Agent CLI:** `io_hub/server.py` consome o pacote global `penta-spec-cli` (instalado via `pip install -e .`) e expõe controles 1-clique (`scan`, `plan`, `run`, `audit`, `qa`, `memory`, `doctor`, `rollback`, `architecture`).
+
+---
+
+## 4. Arquitetura Universal dos 5 Pilares da PentaIA (Sistema Nervoso Integrado)
+
+Os cinco pilares sustentam qualquer produto do ecossistema (**Hemera OS**, **Lyv**, **RPG Histórico**, ferramentas internas como `spec_scanner.py` e soluções corporativas da **IO Santos Group**):
+
+| Módulo | Papel no Fluxo de Projetos | Responsabilidade Técnica |
+| :--- | :--- | :--- |
+| **ZIOS** *(Núcleo Cognitivo e Observacional)* | **Orquestração, raciocínio e proatividade** | Cérebro central (evoluído do IO ConscIOs). Observa o estado do projeto, interpreta intenções, cruza histórico com contexto atual e toma decisões proativas (refatorações, planos em `PROJECT_SPEC.md`/`MVP_PLAN.md`, consultas complexas e coordenação dos demais agentes). |
+| **TAS** *(Thalamus, Accubens, SARA)* | **Triagem, motivação/priorização e memória** | **Thalamus** (roteia e filtra estímulos/requisições), **Accubens** (recompensa, gamificação, métricas de engajamento e priorização de alto impacto) e **SARA** (ativação, atenção ao que é crítico e consolidação de memória curto/longo prazo/RAG). |
+| **IRIS** *(Scanner Interno e Externo)* | **Percepção, indexação e descoberta** | Olhos do ecossistema. **Internamente**, varre repositórios Git, arquivos, bancos, logs e documentos; **externamente**, monitora fontes como WhatsApp, APIs, documentações, repositórios públicos e tendências, estruturando conhecimento útil. |
+| **Mercúrio** *(Mensageiro e Barramento de Eventos)* | **Comunicação assíncrona, webhooks e integração** | Sistema circulatório de dados. Gerencia filas, *event buses* (Pub/Sub), webhooks e protocolos entre microsserviços internos e canais externos (WhatsApp, e-mail, push, UIs) sem perda de pacotes. |
+| **Heimdall** *(Guardião e Segurança)* | **Proteção, governança, criptografia e CRUD** | Defesa e integridade. Controla autenticação, RBAC, criptografia de ponta a ponta, sanitização de PII/LGPD, backups automáticos antes de alterações de código e validação estrita de operações CRUD contra injeções, vazamentos ou modificações destrutivas. |
+
+### Ciclo de Vida de uma Ação na PentaIA (Fluxo Padrão)
+
+1. **Percepção (`IRIS`):** Detecta um novo evento (um *commit*, mensagem relevante, erro em produção ou demanda do usuário).
+2. **Blindagem (`Heimdall`):** Valida a origem, remove dados sensíveis e verifica permissões de leitura/escrita antes da entrada no núcleo.
+3. **Transporte (`Mercúrio`):** Encaminha o evento padronizado pelo barramento interno até o núcleo de processamento.
+4. **Triagem e Priorização (`TAS`):** O *Thalamus* direciona o pacote, o *SARA* aciona o nível de urgência e o *Accubens* define o peso/prioridade da ação no contexto do projeto.
+5. **Decisão e Execução (`ZIOS`):** Processa o contexto completo, formula a solução ou resposta e dispara comandos de volta via **Mercúrio** (sob supervisão do **Heimdall**) para atualizar o sistema ou notificar o usuário.

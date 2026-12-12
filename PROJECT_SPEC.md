@@ -39,24 +39,19 @@ pentaia/
   - Toda alteração em contrato de API entre nós deve vir acompanhada de teste automatizado determinístico (sem depender de rede externa ou chaves reais).
 
 ## 4. Estado Atual vs. Lacunas Detectadas
-- **Diagnóstico CHRONOS inicial:** Score `42/100` (`3 CRITICAL`, `3 WARNING`, cobertura estrutural ATENA `4.3%` — 92 arquivos-fonte vs. 10 arquivos de teste).
+- **Diagnóstico CHRONOS atual:** Score `100/100` (`0 CRITICAL`, `0 WARNING`, `python -m pytest -v` com **26/26 testes verdes** em `heimdall`, `iris`, `mercurio`, `tas` e `zios`).
 - **Implementado:**
-  - `heimdall`: núcleo de middleware, validação de senha/token, CIDR blocklist, rate limiter em memória, redação de logs e 8 testes passando (`python -m pytest heimdall/tests -v`).
-  - `iris`: endpoints `GET /` e `GET /scan/full` com `pytrends`, RSS, HackerNews e Reddit.
-  - `mercurio`: endpoint `GET /api/v1/mercurio/bundle` com normalização, aliases, ponderação por origem, cache em memória e circuit breaker local.
-  - `tas`: pipeline real Thalamus + SARA + Accumbens em `tas/app/` com orçamentos de latência por estágio e testes unitários em `tas/tests/`.
-  - `zios`: endpoints de chat, histórico e `/v1/proactive/heimdall/check`.
-- **Lacunas críticas detectadas (`[PENDENTE / NÃO IMPLEMENTADO]`):**
-  - **[PENDENTE / NÃO IMPLEMENTADO]** `.gitignore` na raiz e remoção do tracking git de `iris/.env`, `tas/.env`, `zios/.env`, `zios/io_conscios/.env`, `zios/io_conscios/conscios_brain.db` e arquivos `*.backup`.
-  - **[PENDENTE / NÃO IMPLEMENTADO]** `pyproject.toml` na raiz configurando `pythonpath = ["."]` para execução unificada de `pytest`.
-  - **[PENDENTE / NÃO IMPLEMENTADO]** Correção de CORS inseguro (`allow_origins=["*"]` + `allow_credentials=True`) em `iris/main.py`, `tas/main.py` e `zios/main.py`.
-  - **[PENDENTE / NÃO IMPLEMENTADO]** Migração de `google.generativeai` -> `google-genai` em `iris/core/sattr_logic.py` e `zios/core/brain.py` (corrigindo a dessincronia com `zios/requirements.txt`).
-  - **[PENDENTE / NÃO IMPLEMENTADO]** Substituição de `requests.get` bloqueante por `httpx.AsyncClient` + Redis real + correção de `mercurio/core/bridge.py` (`IRIS_URL` ausente) e `mercurio/core/broadcaster.py` (stub `print()`).
-  - **[PENDENTE / NÃO IMPLEMENTADO]** Unificação do entrypoint do `tas` (`tas/Dockerfile` ainda sobe o mock `tas/main.py` em vez de `tas/app/main.py`) e carregamento lazy do `SentenceTransformer` em `tas/app/engines/sara/encoders.py` (atualmente trava a coleta de testes offline).
-  - **[PENDENTE / NÃO IMPLEMENTADO]** Middleware `attach_heimdall()` em `iris/main.py` e `mercurio/main.py`, além de persistência de auditoria/rate limit distribuído (Redis) no `heimdall` e limpeza da pasta com typo `heimdall/secutiry/`.
-  - **[PENDENTE / NÃO IMPLEMENTADO]** Memória persistente real (**Agente MNEMOS**) substituindo o stub `zios/core/memory.py` e `SESSION_MEMORY` volátil.
-  - **[PENDENTE / NÃO IMPLEMENTADO]** Testes automatizados e validação de contratos para `iris` e `mercurio` (**Agente ATENA**).
-  - **[PENDENTE / NÃO IMPLEMENTADO]** Observabilidade, `X-Correlation-ID`, scheduler assíncrono de coleta do IRIS e FinOps de LLM (**Agente CHRONOS**), além de `docker-compose.yml` unificado na raiz com empacotamento do módulo `heimdall`.
+  - Fundação de higiene e testes: `.gitignore` e `pyproject.toml` na raiz (`pythonpath = ["."]`) + remoção do índice git de `.env`, `*.db`, `*.backup` e `__pycache__/*.pyc` legados.
+  - `heimdall`: núcleo de middleware Zero-Trust, validação de senha/token, CIDR blocklist, rate limiter em memória, redação de logs, headers CHRONOS (`X-Correlation-ID`, `X-Process-Time-Ms`) e 8 testes passando.
+  - `iris`: endpoints `GET /` e `GET /scan/full` com CORS via env (`IRIS_CORS_ALLOW_ORIGINS`), `attach_heimdall()`, SDK oficial `google-genai` (`gemini-2.5-flash`), decaimento temporal real e 5 testes determinísticos de contrato (`iris/tests/test_iris_api.py`).
+  - `mercurio`: endpoint `GET /api/v1/mercurio/bundle` 100% assíncrono (`httpx.AsyncClient` + `asyncio.gather`), `attach_heimdall()`, `IRIS_URL` em `core/config.py`, normalização ponderada, cache TTL, circuit breaker e 6 testes determinísticos (`mercurio/tests/test_mercurio_bundle.py`).
+  - `tas`: pipeline real Thalamus + SARA + Accumbens em `tas/app/`, CORS restrito via env + `attach_heimdall()` em `tas/main.py`, `SentenceTransformer` lazy/opt-in (`SARA_LOAD_LOCAL_MODEL`), `tas/Dockerfile` apontando para `app.main:app` sem `--reload` hardcoded e 5 testes unitários offline.
+  - `zios`: endpoints de chat/histórico/proativo com CORS via env, SDK oficial `google-genai` em `zios/core/brain.py`, memória persistente SQLite (MNEMOS) em `zios/core/memory.py`, guardrails em `zios/core/safety.py`, `ZiosSelfCoder` auditado por `penta-spec-cli` (Heimdall v2 + AST + timeout) em `zios/core/coding.py` e 2 testes em `zios/tests/test_self_coder.py`.
+- **Lacunas remanescentes (`[PENDENTE / NÃO IMPLEMENTADO]`):**
+  - **[PENDENTE / NÃO IMPLEMENTADO]** Persistência distribuída (Redis real) para cache/Pub-Sub no `mercurio` (`mercurio/core/broadcaster.py` real) e para auditoria/rate limit distribuído no `heimdall`.
+  - **[PENDENTE / NÃO IMPLEMENTADO]** Limpeza da pasta com typo legado `heimdall/secutiry/` e unificação completa de `tas/main.py` com `tas/app/main.py`.
+  - **[PENDENTE / NÃO IMPLEMENTADO]** Scheduler assíncrono de coleta do `iris`, FinOps de LLM (**CHRONOS**) e `docker-compose.yml` unificado na raiz com empacotamento do módulo `heimdall`.
+  - **[PENDENTE / NÃO IMPLEMENTADO]** Rotação de credenciais previamente presentes nos arquivos `.env` legados do histórico git anterior.
 
 ## 5. Critério de Pronto (DoD) & Prompt de Inicialização
 - **DoD:**
