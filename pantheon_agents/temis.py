@@ -33,6 +33,22 @@ AutonomyStage = Literal[
 ]
 RiskLevel = Literal["low", "medium", "high"]
 DecisionStatus = Literal["pending", "approved", "rejected", "auto_executed"]
+AarEventType = Literal[
+    "proposta_gerada",
+    "confirmada_sem_edicao",
+    "editada_pelo_usuario",
+    "rejeitada",
+]
+PatternAutonomyMode = Literal["require_confirmation", "autonomous_silent"]
+
+_VALID_AAR_EVENTS: frozenset[str] = frozenset({
+    "proposta_gerada",
+    "confirmada_sem_edicao",
+    "editada_pelo_usuario",
+    "rejeitada",
+})
+AAR_PROMOTION_MIN_OCCURRENCES = 10
+AAR_PROMOTION_MIN_RATE = 0.90
 
 AUTONOMY_STAGES: tuple[AutonomyStage, ...] = (
     "tutorial",
@@ -280,6 +296,33 @@ class TemisGovernanceAgent:
 
         CREATE INDEX IF NOT EXISTS idx_temis_audit_decision
             ON temis_audit_log (decision_id, id ASC);
+
+        CREATE TABLE IF NOT EXISTS temis_aar_events (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id TEXT NOT NULL,
+            pattern_key TEXT NOT NULL,
+            event_type TEXT NOT NULL,
+            project_id TEXT NOT NULL,
+            decision_id TEXT,
+            mode_at_event TEXT NOT NULL,
+            notes TEXT NOT NULL DEFAULT '',
+            recorded_at TEXT NOT NULL
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_temis_aar_user_pattern
+            ON temis_aar_events (user_id, pattern_key, id ASC);
+
+        CREATE TABLE IF NOT EXISTS temis_pattern_autonomy (
+            user_id TEXT NOT NULL,
+            pattern_key TEXT NOT NULL,
+            mode TEXT NOT NULL DEFAULT 'require_confirmation',
+            last_demotion_event_id INTEGER NOT NULL DEFAULT 0,
+            demotions INTEGER NOT NULL DEFAULT 0,
+            promoted_at TEXT,
+            demoted_at TEXT,
+            updated_at TEXT NOT NULL,
+            PRIMARY KEY (user_id, pattern_key)
+        );
         """
         if self._shared_conn is not None:
             self._shared_conn.executescript(schema_sql)
@@ -1128,3 +1171,244 @@ class TemisGovernanceAgent:
             }
             for row in rows
         ]
+
+    # ------------------------------------------------------------------
+    # Telemetria AAR (Autonomy Acceptance Rate) & Promoção/Rebaixamento
+    # ------------------------------------------------------------------
+    async def record_aar_event(
+        self,
+        *,
+        user_id: str,
+        pattern_key: str,
+        event_type: AarEventType,
+        project_id: str = "pantheon-io",
+        decision_id: str | None = None,
+        notes: str = "",
+        bus: MercurioEventBus | None = None,
+    ) -> dict[str, Any]:
+        """Registra evento AAR (`proposta_gerada`, `confirmada_sem_edicao`, `editada_pelo_usuario`, `rejeitada`)
+        e aplica promoção (>90% sem edição em >=10 ocorrências) ou rebaixamento imediato (1 rejeição autônoma).
+        """
+        self._ensure_open()
+        clean_user = _normalize_required_text(user_id, "user_id")
+        clean_pattern = _normalize_required_text(pattern_key, "pattern_key").lower()
+        clean_project = _normalize_required_text(project_id, "project_id")
+        if event_type not in _VALID_AAR_EVENTS:
+            raise ValueError(f"event_type inválido: '{event_type}'. Use {sorted(_VALID_AAR_EVENTS)}.")
+
+        if self._sanitizer.detect_threats(
+            {"user_id": clean_user, "pattern_key": clean_pattern, "project_id": clean_project, "notes": notes}
+        ):
+            raise ValueError("Entrada AAR bloqueada pelo Heimdall por padrão de ameaça.")
+        clean_notes, _ = self._sanitizer.sanitize_text(notes or "")
+        clean_user, _ = self._sanitizer.sanitize_text(clean_user)
+        now_iso = _utc_now().isoformat()
+
+        def _tx(conn: sqlite3.Connection) -> tuple[int, str, str, int, int, float]:
+            row = conn.execute(
+                "SELECT mode, last_demotion_event_id, demotions FROM temis_pattern_autonomy "
+                "WHERE user_id = ? AND pattern_key = ?",
+                (clean_user, clean_pattern),
+            ).fetchone()
+            prev_mode = str(row["mode"]) if row else "require_confirmation"
+            last_demotion_id = int(row["last_demotion_event_id"]) if row else 0
+            demotions = int(row["demotions"]) if row else 0
+
+            cur = conn.execute(
+                "INSERT INTO temis_aar_events "
+                "(user_id, pattern_key, event_type, project_id, decision_id, mode_at_event, notes, recorded_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (clean_user, clean_pattern, event_type, clean_project, decision_id, prev_mode, clean_notes, now_iso),
+            )
+            event_row_id = int(cur.lastrowid or 0)
+
+            counts_rows = conn.execute(
+                "SELECT event_type, COUNT(*) AS cnt FROM temis_aar_events "
+                "WHERE user_id = ? AND pattern_key = ? AND id > ? GROUP BY event_type",
+                (clean_user, clean_pattern, last_demotion_id),
+            ).fetchall()
+            counts = {str(r["event_type"]): int(r["cnt"]) for r in counts_rows}
+            confirmed_clean = counts.get("confirmada_sem_edicao", 0)
+            edited = counts.get("editada_pelo_usuario", 0)
+            rejected = counts.get("rejeitada", 0)
+            reviewed = confirmed_clean + edited + rejected
+            aar_rate = (confirmed_clean / reviewed) if reviewed > 0 else 0.0
+
+            new_mode = prev_mode
+            promoted_at: str | None = None
+            demoted_at: str | None = None
+
+            if event_type == "rejeitada" and prev_mode == "autonomous_silent":
+                # 1 rejeição em modo autônomo -> rebaixamento imediato
+                new_mode = "require_confirmation"
+                last_demotion_id = event_row_id
+                demotions += 1
+                demoted_at = now_iso
+            elif (
+                prev_mode != "autonomous_silent"
+                and confirmed_clean >= AAR_PROMOTION_MIN_OCCURRENCES
+                and aar_rate > AAR_PROMOTION_MIN_RATE
+            ):
+                new_mode = "autonomous_silent"
+                promoted_at = now_iso
+
+            conn.execute(
+                "INSERT INTO temis_pattern_autonomy "
+                "(user_id, pattern_key, mode, last_demotion_event_id, demotions, promoted_at, demoted_at, updated_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?) "
+                "ON CONFLICT(user_id, pattern_key) DO UPDATE SET "
+                "mode = excluded.mode, "
+                "last_demotion_event_id = excluded.last_demotion_event_id, "
+                "demotions = excluded.demotions, "
+                "promoted_at = COALESCE(excluded.promoted_at, temis_pattern_autonomy.promoted_at), "
+                "demoted_at = COALESCE(excluded.demoted_at, temis_pattern_autonomy.demoted_at), "
+                "updated_at = excluded.updated_at",
+                (clean_user, clean_pattern, new_mode, last_demotion_id, demotions, promoted_at, demoted_at, now_iso),
+            )
+            conn.commit()
+            return event_row_id, prev_mode, new_mode, confirmed_clean, reviewed, round(aar_rate, 4)
+
+        if self._shared_conn is not None:
+            ev_id, prev_mode, new_mode, confirmed_clean, reviewed, aar_rate = _tx(self._shared_conn)
+        else:
+            with closing(self._connect()) as conn:
+                ev_id, prev_mode, new_mode, confirmed_clean, reviewed, aar_rate = _tx(conn)
+
+        transition: str | None = None
+        if prev_mode != new_mode:
+            transition = "promoted_to_autonomous_silent" if new_mode == "autonomous_silent" else "demoted_to_require_confirmation"
+
+        active_bus = bus if bus is not None else self._default_bus
+        event_published = False
+        if active_bus is not None:
+            topic = (
+                "temis.autonomy.demoted"
+                if transition == "demoted_to_require_confirmation"
+                else ("temis.autonomy.promoted" if transition == "promoted_to_autonomous_silent" else "temis.aar.recorded")
+            )
+            priority: EventPriority = "high" if transition == "demoted_to_require_confirmation" else "normal"
+            pub = await active_bus.publish(
+                PantheonEvent(
+                    correlation_id=f"temis-aar-{ev_id:06d}",
+                    source="temis",
+                    topic=topic,
+                    priority=priority,
+                    project_id=clean_project,
+                    payload={
+                        "user_id": clean_user,
+                        "pattern_key": clean_pattern,
+                        "event_type": event_type,
+                        "previous_mode": prev_mode,
+                        "current_mode": new_mode,
+                        "transition": transition,
+                        "window_confirmed_without_edit": confirmed_clean,
+                        "window_reviewed": reviewed,
+                        "window_aar_unmodified": aar_rate,
+                    },
+                    metadata={"agent": "temis", "aar_event_id": ev_id},
+                )
+            )
+            event_published = bool(pub.accepted and not pub.blocked)
+
+        return {
+            "event_id": ev_id,
+            "user_id": clean_user,
+            "pattern_key": clean_pattern,
+            "event_type": event_type,
+            "previous_mode": prev_mode,
+            "current_mode": new_mode,
+            "transition": transition,
+            "window_confirmed_without_edit": confirmed_clean,
+            "window_reviewed": reviewed,
+            "window_aar_unmodified_pct": round(aar_rate * 100.0, 2),
+            "event_published": event_published,
+        }
+
+    def aar_summary(self, *, user_id: str | None = None, limit: int = 30) -> dict[str, Any]:
+        """Retorna métricas consolidadas de Taxa de Aceitação de Autonomia (AAR) e estado por padrão."""
+        self._ensure_open()
+        safe_limit = max(1, min(int(limit), 200))
+        params: tuple[Any, ...] = ()
+        where = ""
+        if user_id is not None:
+            where = "WHERE user_id = ? "
+            params = (_normalize_required_text(user_id, "user_id"),)
+
+        def _read(conn: sqlite3.Connection) -> dict[str, Any]:
+            totals_rows = conn.execute(
+                f"SELECT event_type, COUNT(*) AS cnt FROM temis_aar_events {where}GROUP BY event_type",
+                params,
+            ).fetchall()
+            counts = {k: 0 for k in sorted(_VALID_AAR_EVENTS)}
+            for r in totals_rows:
+                counts[str(r["event_type"])] = int(r["cnt"])
+
+            reviewed = counts["confirmada_sem_edicao"] + counts["editada_pelo_usuario"] + counts["rejeitada"]
+            aar_unmodified_pct = round((counts["confirmada_sem_edicao"] / reviewed) * 100.0, 2) if reviewed else 0.0
+            aar_accepted_pct = round(((counts["confirmada_sem_edicao"] + counts["editada_pelo_usuario"]) / reviewed) * 100.0, 2) if reviewed else 0.0
+
+            pat_rows = conn.execute(
+                f"SELECT user_id, pattern_key, mode, last_demotion_event_id, demotions, promoted_at, demoted_at, updated_at "
+                f"FROM temis_pattern_autonomy {where}ORDER BY updated_at DESC",
+                params,
+            ).fetchall()
+            patterns: list[dict[str, Any]] = []
+            for p in pat_rows:
+                win_rows = conn.execute(
+                    "SELECT event_type, COUNT(*) AS cnt FROM temis_aar_events "
+                    "WHERE user_id = ? AND pattern_key = ? AND id > ? GROUP BY event_type",
+                    (p["user_id"], p["pattern_key"], int(p["last_demotion_event_id"])),
+                ).fetchall()
+                wc = {str(r["event_type"]): int(r["cnt"]) for r in win_rows}
+                w_conf = wc.get("confirmada_sem_edicao", 0)
+                w_rev = w_conf + wc.get("editada_pelo_usuario", 0) + wc.get("rejeitada", 0)
+                patterns.append(
+                    {
+                        "user_id": str(p["user_id"]),
+                        "pattern_key": str(p["pattern_key"]),
+                        "mode": str(p["mode"]),
+                        "window_confirmed_without_edit": w_conf,
+                        "window_reviewed": w_rev,
+                        "window_aar_unmodified_pct": round((w_conf / w_rev) * 100.0, 2) if w_rev else 0.0,
+                        "demotions": int(p["demotions"]),
+                        "promoted_at": p["promoted_at"],
+                        "demoted_at": p["demoted_at"],
+                    }
+                )
+
+            rec_rows = conn.execute(
+                f"SELECT id, user_id, pattern_key, event_type, project_id, mode_at_event, notes, recorded_at "
+                f"FROM temis_aar_events {where}ORDER BY id DESC LIMIT ?",
+                (*params, safe_limit),
+            ).fetchall()
+            recent = [
+                {
+                    "id": int(r["id"]),
+                    "user_id": str(r["user_id"]),
+                    "pattern_key": str(r["pattern_key"]),
+                    "event_type": str(r["event_type"]),
+                    "project_id": str(r["project_id"]),
+                    "mode_at_event": str(r["mode_at_event"]),
+                    "notes": str(r["notes"]),
+                    "recorded_at": str(r["recorded_at"]),
+                }
+                for r in rec_rows
+            ]
+            return {
+                "counts": counts,
+                "reviewed_total": reviewed,
+                "aar_unmodified_pct": aar_unmodified_pct,
+                "aar_accepted_pct": aar_accepted_pct,
+                "promotion_rule": {
+                    "min_confirmed_without_edit": AAR_PROMOTION_MIN_OCCURRENCES,
+                    "min_unmodified_rate_pct": round(AAR_PROMOTION_MIN_RATE * 100.0, 1),
+                    "demote_on_single_autonomous_rejection": True,
+                },
+                "patterns": patterns,
+                "recent_events": recent,
+            }
+
+        if self._shared_conn is not None:
+            return _read(self._shared_conn)
+        with closing(self._connect()) as conn:
+            return _read(conn)

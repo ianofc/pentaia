@@ -280,6 +280,81 @@ print("ATENA_VERIFIED_OK")</textarea>
       </article>
     </section>
 
+    <section class="workspace-grid" aria-label="Telemetria de Autonomia AAR e Roteamento Híbrido">
+      <article class="glass-card panel">
+        <div class="panel-header">
+          <div>
+            <h2>Telemetria AAR — ZIOS + TÊMIS (Autonomia Progressiva)</h2>
+            <p class="panel-sub">Promoção silenciosa: &gt;90% sem edição em 10+ ocorrências · Rebaixamento imediato em 1 rejeição</p>
+          </div>
+          <span class="pill pill-emerald" id="aar-rate-pill">AAR: 0%</span>
+        </div>
+
+        <div class="form-row-3">
+          <label class="field">
+            <span>Usuário Piloto</span>
+            <input id="aar-user" type="text" value="operador-piloto" />
+          </label>
+          <label class="field">
+            <span>Padrão de Ação</span>
+            <input id="aar-pattern" type="text" value="hemera.aviso_turma" />
+          </label>
+          <label class="field">
+            <span>Projeto</span>
+            <select id="aar-project">
+              <option value="hemera-os">hemera-os</option>
+              <option value="lyv">lyv</option>
+              <option value="pantheon-io">pantheon-io</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="preset-row">
+          <button class="chip" type="button" data-aar-event="proposta_gerada">+ Proposta Gerada</button>
+          <button class="chip" type="button" data-aar-event="confirmada_sem_edicao">✓ Confirmada s/ Edição</button>
+          <button class="chip chip-warn" type="button" data-aar-event="editada_pelo_usuario">✎ Editada pelo Usuário</button>
+          <button class="chip chip-danger" type="button" data-aar-event="rejeitada">✕ Rejeitada</button>
+        </div>
+
+        <div class="result-box" id="aar-summary-box">
+          <p class="muted-empty">Nenhum evento AAR registrado ainda. Use os botões acima para calibrar o ZIOS + TÊMIS.</p>
+        </div>
+      </article>
+
+      <article class="glass-card panel">
+        <div class="panel-header">
+          <div>
+            <h2>Roteamento Híbrido &amp; TraceBudget (TAS + PROMETEU)</h2>
+            <p class="panel-sub">Portão Python puro ($0) → gemini-2.5-flash → pro · Downgrade automático em 70% / 3s</p>
+          </div>
+          <span class="pill pill-sky">FinOps Guard</span>
+        </div>
+
+        <form id="routing-sim-form" class="form-stack">
+          <label class="field">
+            <span>Intenção / Mensagem do Usuário</span>
+            <input id="route-text" type="text" value="Diagnosticar causa raiz e propor arquitetura multi-regiao" required />
+          </label>
+          <div class="form-row-3">
+            <label class="field">
+              <span>Tokens Já Usados (de 8000)</span>
+              <input id="route-used-tokens" type="number" min="0" step="500" value="5800" />
+            </label>
+            <label class="field">
+              <span>Latência Acumulada (ms / 3000)</span>
+              <input id="route-elapsed-ms" type="number" min="0" step="200" value="900" />
+            </label>
+            <label class="field">
+              <span>Similaridade Local (pgvector)</span>
+              <input id="route-cosine" type="number" min="0" max="1" step="0.05" value="0.0" />
+            </label>
+          </div>
+          <button class="btn btn-primary" type="submit">Simular Portão Híbrido + Budget</button>
+        </form>
+        <div class="result-box" id="routing-sim-result" hidden></div>
+      </article>
+    </section>
+
     <section class="glass-card panel" aria-label="AI Agent CLI Build-Time">
       <div class="panel-header">
         <div>

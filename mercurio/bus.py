@@ -110,7 +110,10 @@ class PentaEvent(BaseModel):
         priority: EventPriority | None = None,
         metadata: dict[str, Any] | None = None,
     ) -> PentaEvent:
-        """Cria um evento derivado preservando `correlation_id` e `project_id`."""
+        """Cria um evento derivado preservando `correlation_id`, `project_id` e `trace_budget`."""
+        merged_metadata = dict(metadata or {})
+        if "trace_budget" not in merged_metadata and "trace_budget" in self.metadata:
+            merged_metadata["trace_budget"] = self.metadata["trace_budget"]
         return PentaEvent(
             correlation_id=self.correlation_id,
             source=source,
@@ -119,7 +122,7 @@ class PentaEvent(BaseModel):
             priority=priority or self.priority,
             project_id=self.project_id,
             payload=payload,
-            metadata=metadata or {},
+            metadata=merged_metadata,
         )
 
 

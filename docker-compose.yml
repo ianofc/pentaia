@@ -2,6 +2,7 @@ services:
   redis:
     image: redis:7-alpine
     container_name: pantheon_redis
+    restart: unless-stopped
     ports:
       - "${REDIS_PORT:-6379}:6379"
     healthcheck:
@@ -15,10 +16,13 @@ services:
   postgres:
     image: pgvector/pgvector:pg16
     container_name: pantheon_postgres
+    restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-pantheon}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no arquivo .env}
       POSTGRES_DB: ${POSTGRES_DB:-pantheon_db}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     healthcheck:
@@ -34,12 +38,16 @@ services:
       context: ./tas
       dockerfile: Dockerfile
     container_name: pantheon_tas
+    restart: unless-stopped
     environment:
       PYTHONPATH: /workspace
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
       TAS_CORS_ALLOW_ORIGINS: ${TAS_CORS_ALLOW_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}
       SARA_LOAD_LOCAL_MODEL: ${SARA_LOAD_LOCAL_MODEL:-false}
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-pantheon}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-pantheon_db}
       REDIS_URL: redis://redis:6379/0
+      PANTHEON_CRITICAL_PATH_ONLY: ${PANTHEON_CRITICAL_PATH_ONLY:-true}
     volumes:
       - ./heimdall:/workspace/heimdall:ro
       - ./mercurio:/workspace/mercurio:ro
@@ -63,6 +71,7 @@ services:
       context: ./zios
       dockerfile: Dockerfile
     container_name: pantheon_zios
+    restart: unless-stopped
     environment:
       PYTHONPATH: /workspace
       PORT: "8002"
@@ -75,6 +84,7 @@ services:
       ZIOS_MEMORY_DB_PATH: /data/zios_memory.db
       ZIOS_FINOPS_DB_PATH: /data/zios_finops.db
       ZIOS_VECTORS_DB_PATH: /data/zios_vectors.db
+      PANTHEON_CRITICAL_PATH_ONLY: ${PANTHEON_CRITICAL_PATH_ONLY:-true}
     volumes:
       - ./heimdall:/workspace/heimdall:ro
       - ./mercurio:/workspace/mercurio:ro
@@ -83,6 +93,8 @@ services:
       - "${ZIOS_PORT:-8002}:8002"
     depends_on:
       redis:
+        condition: service_healthy
+      postgres:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8002/health', timeout=3)"]
@@ -97,10 +109,10 @@ services:
       context: ./iris
       dockerfile: Dockerfile
     container_name: pantheon_iris
+    restart: unless-stopped
     environment:
       PYTHONPATH: /workspace
-      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      # Caminho Crítico: IRIS opera sem consumir GEMINI_API_KEY no piloto
       IRIS_CORS_ALLOW_ORIGINS: ${IRIS_CORS_ALLOW_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}
       IRIS_WEBHOOK_SECRET: ${IRIS_WEBHOOK_SECRET:-}
     volumes:
@@ -121,6 +133,7 @@ services:
       context: ./mercurio
       dockerfile: Dockerfile
     container_name: pantheon_mercurio
+    restart: unless-stopped
     environment:
       PYTHONPATH: /workspace
       MERCURIO_PORT: "8004"
@@ -150,8 +163,36 @@ services:
     networks:
       - pantheon-mesh
 
+  command-deck:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    container_name: pantheon_command_deck
+    restart: unless-stopped
+    environment:
+      PANTHEON_CONSOLE_DATA_DIR: /data
+      PENTAIA_CONSOLE_CORS_ALLOW_ORIGINS: ${PENTAIA_CONSOLE_CORS_ALLOW_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}
+      PANTHEON_CRITICAL_PATH_ONLY: ${PANTHEON_CRITICAL_PATH_ONLY:-true}
+      PANTHEON_SECONDARY_AGENTS_MODE: ${PANTHEON_SECONDARY_AGENTS_MODE:-deterministic}
+    volumes:
+      - console_data:/data
+    ports:
+      - "${PANTHEON_CONSOLE_PORT:-8080}:8080"
+    depends_on:
+      mercurio:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - pantheon-mesh
+
 volumes:
+  postgres_data:
   zios_data:
+  console_data:
 
 networks:
   pantheon-mesh:

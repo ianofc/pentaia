@@ -25,6 +25,7 @@ if str(_REPO_ROOT) not in sys.path:
 
 from agents_skeleton import ECOSYSTEM_AGENTS, render_summary
 from heimdall import attach_heimdall
+from mercurio.trace_budget import HybridIntentRouter, TraceBudget
 from pantheon_bootstrap import PantheonMeshRuntime
 
 
@@ -120,6 +121,24 @@ class CliDocsRequest(BaseModel):
     mode: str = Field(default="readme")
     write: bool = Field(default=False)
     offline: bool = Field(default=True)
+
+
+class AutonomyAarEventRequest(BaseModel):
+    user_id: str = Field(default="operador-piloto", min_length=1)
+    pattern_key: str = Field(default="hemera.aviso_turma", min_length=1)
+    event_type: str = Field(default="proposta_gerada", min_length=1)
+    project_id: str = Field(default="hemera-os", min_length=1)
+    notes: str = Field(default="")
+
+
+class HybridRoutingSimRequest(BaseModel):
+    text: str = Field(..., min_length=1)
+    used_tokens: int = Field(default=0, ge=0)
+    max_tokens: int = Field(default=8000, ge=0)
+    elapsed_ms: float = Field(default=150.0, ge=0.0)
+    deadline_ms: float = Field(default=3000.0, gt=0.0)
+    requires_deep_reasoning: bool = Field(default=False)
+    local_cosine_similarity: float = Field(default=0.0, ge=0.0, le=1.0)
 
 
 def create_app(*, data_dir: str | Path | None = None) -> FastAPI:
@@ -427,6 +446,47 @@ def create_app(*, data_dir: str | Path | None = None) -> FastAPI:
             offline=body.offline,
         )
         return report.model_dump(mode="json")
+
+    @application.get("/api/autonomy/aar")
+    async def api_autonomy_aar(user_id: str | None = Query(default=None)):
+        rt: PantheonMeshRuntime = application.state.runtime
+        return rt.temis.aar_summary(user_id=user_id)
+
+    @application.post("/api/autonomy/event")
+    async def api_autonomy_event(body: AutonomyAarEventRequest):
+        rt: PantheonMeshRuntime = application.state.runtime
+        try:
+            return await rt.temis.record_aar_event(
+                user_id=body.user_id,
+                pattern_key=body.pattern_key,
+                event_type=body.event_type,  # type: ignore[arg-type]
+                project_id=body.project_id,
+                notes=body.notes,
+                bus=rt.bus,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @application.post("/api/routing/simulate")
+    async def api_routing_simulate(body: HybridRoutingSimRequest):
+        router = HybridIntentRouter(
+            default_max_tokens=body.max_tokens,
+            default_deadline_ms=body.deadline_ms,
+        )
+        budget = TraceBudget(
+            trace_id="console-routing-sim",
+            max_tokens=body.max_tokens,
+            used_tokens=body.used_tokens,
+            elapsed_ms=body.elapsed_ms,
+            deadline_ms=body.deadline_ms,
+        )
+        decision = router.route(
+            body.text,
+            budget=budget,
+            requires_deep_reasoning=body.requires_deep_reasoning,
+            local_cosine_similarity=body.local_cosine_similarity,
+        )
+        return decision.model_dump(mode="json")
 
     return application
 

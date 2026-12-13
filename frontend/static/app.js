@@ -226,6 +226,40 @@ async function refreshCliStatus() {
   }
 }
 
+async function refreshAarTelemetry() {
+  const { ok, data } = await apiJson("/api/autonomy/aar");
+  if (!ok) return;
+  const pill = document.getElementById("aar-rate-pill");
+  const box = document.getElementById("aar-summary-box");
+  if (!pill || !box) return;
+
+  pill.textContent = `AAR s/ edição: ${data.aar_unmodified_pct}%`;
+  pill.className = data.aar_unmodified_pct >= 90 ? "pill pill-emerald" : "pill pill-indigo";
+
+  const c = data.counts || {};
+  const patternsHtml = (data.patterns || [])
+    .slice(0, 6)
+    .map(
+      (p) => `
+      <div class="stream-item">
+        <div class="stream-head">
+          <strong>${escapeHtml(p.user_id)} · ${escapeHtml(p.pattern_key)}</strong>
+          <span class="pill ${p.mode === "autonomous_silent" ? "pill-emerald" : "pill-sky"}">${escapeHtml(p.mode)}</span>
+        </div>
+        <span class="mono">janela=${p.window_confirmed_without_edit}/${p.window_reviewed} (${p.window_aar_unmodified_pct}%) | rebaixamentos=${p.demotions}</span>
+      </div>`
+    )
+    .join("");
+
+  box.hidden = false;
+  box.innerHTML = `
+    <div class="mono" style="margin-bottom:8px;">
+      proposta_gerada=${c.proposta_gerada || 0} | confirmada_sem_edicao=${c.confirmada_sem_edicao || 0} | editada=${c.editada_pelo_usuario || 0} | rejeitada=${c.rejeitada || 0}
+    </div>
+    ${patternsHtml || '<p class="muted-empty">Nenhum padrão avaliado ainda.</p>'}
+  `;
+}
+
 async function refreshAll() {
   const { ok, data } = await apiJson("/api/overview");
   if (!ok) return;
@@ -235,6 +269,7 @@ async function refreshAll() {
   renderEventStream(data);
   await refreshCapabilities();
   await refreshCliStatus();
+  await refreshAarTelemetry();
 }
 
 function bindEvents() {
@@ -509,6 +544,44 @@ function bindEvents() {
       resp.data
     );
   });
+
+  document.querySelectorAll("[data-aar-event]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const event_type = btn.getAttribute("data-aar-event");
+      const user_id = document.getElementById("aar-user").value.trim() || "operador-piloto";
+      const pattern_key = document.getElementById("aar-pattern").value.trim() || "hemera.aviso_turma";
+      const project_id = document.getElementById("aar-project").value;
+      await apiJson("/api/autonomy/event", {
+        method: "POST",
+        body: JSON.stringify({ user_id, pattern_key, event_type, project_id }),
+      });
+      await refreshAll();
+    });
+  });
+
+  const routeForm = document.getElementById("routing-sim-form");
+  if (routeForm) {
+    routeForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const resp = await apiJson("/api/routing/simulate", {
+        method: "POST",
+        body: JSON.stringify({
+          text: document.getElementById("route-text").value.trim(),
+          used_tokens: Number(document.getElementById("route-used-tokens").value || 0),
+          elapsed_ms: Number(document.getElementById("route-elapsed-ms").value || 0),
+          local_cosine_similarity: Number(document.getElementById("route-cosine").value || 0),
+        }),
+      });
+      showResult(
+        "routing-sim-result",
+        resp.ok ? (resp.data?.degraded ? "status-warn" : "status-ok") : "status-blocked",
+        resp.ok
+          ? `Tier: ${resp.data.selected_tier} (pressão ${resp.data.budget_pressure_pct}%${resp.data.degraded ? " · DOWNGRADE" : ""})`
+          : "Erro na simulação",
+        resp.data
+      );
+    });
+  }
 }
 
 document.addEventListener("DOMContentLoaded", async () => {

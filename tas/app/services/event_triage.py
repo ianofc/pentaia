@@ -15,6 +15,12 @@ from types import SimpleNamespace
 from typing import Any
 
 from mercurio.bus import EventPriority, MercurioEventBus, PentaEvent
+from mercurio.trace_budget import (
+    TRACE_BUDGET_META_KEY,
+    HybridIntentRouter,
+    HybridRoutingDecision,
+    TraceBudget,
+)
 from tas.app.engines.thalamus.filters import ThalamusFilter
 
 _PRIORITY_BASE_URGENCY: dict[str, float] = {
@@ -48,6 +54,7 @@ class TriageDecision:
     impact_score: float
     priority: EventPriority
     prioritized_event: PentaEvent | None = None
+    routing: HybridRoutingDecision | None = None
 
 
 def _compute_sara_urgency(event: PentaEvent) -> float:
@@ -83,10 +90,12 @@ class TasEventTriageService:
         thalamus: ThalamusFilter | None = None,
         default_context: str = "GENERAL",
         user_profile: dict[str, Any] | None = None,
+        router: HybridIntentRouter | None = None,
     ) -> None:
         self.thalamus = thalamus or ThalamusFilter()
         self.default_context = default_context
         self.user_profile = user_profile or {}
+        self.router = router or HybridIntentRouter()
         self.filtered_events: list[str] = []
 
     async def triage(
@@ -123,6 +132,21 @@ class TasEventTriageService:
 
         urgency = _compute_sara_urgency(event)
         impact_score, priority = _compute_accubens_impact(event, urgency)
+        summary_text = str(
+            event.payload.get("summary")
+            or event.payload.get("text")
+            or event.payload.get("title")
+            or event.topic
+        )
+        incoming_budget = TraceBudget.from_metadata(event.metadata) or self.router.new_budget(
+            event.correlation_id
+        )
+        routing = self.router.route(
+            summary_text,
+            budget=incoming_budget,
+            requires_deep_reasoning=bool(event.payload.get("requires_deep_reasoning", False)),
+            local_cosine_similarity=float(event.payload.get("local_cosine_similarity", 0.0)),
+        )
 
         prioritized = event.child_event(
             source="tas",
@@ -136,17 +160,16 @@ class TasEventTriageService:
                 "urgency": urgency,
                 "impact_score": impact_score,
                 "context": effective_context,
-                "summary": str(
-                    event.payload.get("summary")
-                    or event.payload.get("text")
-                    or event.payload.get("title")
-                    or event.topic
-                ),
+                "summary": summary_text,
+                "routing_tier": routing.selected_tier,
+                "deterministic_hit": routing.deterministic_hit,
+                "budget_degraded": routing.degraded,
                 "data": event.payload,
             },
             metadata={
-                "triage_stages": ["thalamus", "sara", "accubens"],
+                "triage_stages": ["thalamus", "sara", "accubens", "hybrid_router"],
                 "context": effective_context,
+                TRACE_BUDGET_META_KEY: routing.updated_budget.to_metadata(),
             },
         )
 
@@ -161,6 +184,7 @@ class TasEventTriageService:
             impact_score=impact_score,
             priority=priority,
             prioritized_event=prioritized,
+            routing=routing,
         )
 
     def attach(self, bus: MercurioEventBus, *, topic_pattern: str = "iris.#") -> str:
