@@ -966,14 +966,14 @@ class TemisGovernanceAgent:
             query = (
                 "SELECT * FROM temis_decisions "
                 "WHERE status = 'pending' AND user_id = ? "
-                "ORDER BY created_at ASC, decision_id ASC"
+                "ORDER BY created_at ASC, rowid ASC"
             )
             params: tuple[Any, ...] = (clean_user,)
         else:
             query = (
                 "SELECT * FROM temis_decisions "
                 "WHERE status = 'pending' "
-                "ORDER BY created_at ASC, decision_id ASC"
+                "ORDER BY created_at ASC, rowid ASC"
             )
             params = ()
 
