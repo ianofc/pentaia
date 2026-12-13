@@ -27,6 +27,7 @@
 - [Fronteira Runtime vs. Build-Time (`penta-spec-cli`)](#-fronteira-runtime-vs-build-time-penta-spec-cli)
 - [Stack & Tecnologias Reais](#-stack--tecnologias-reais)
 - [Estrutura de Pastas](#-estrutura-de-pastas)
+- [Documentação Completa (`docs/`)](#-documentação-completa-docs)
 - [Como Executar Localmente & Docker](#-como-executar-localmente--docker)
 - [Testes & Auditoria](#-testes--auditoria)
 
@@ -150,11 +151,13 @@ pantheon-io/
 ├── PANTHEON_SPEC.md          # Especificação arquitetural universal e contratos
 ├── PROJECT_SPEC.md           # Contrato técnico real do repositório
 ├── ECOSYSTEM_ARCHITECTURE.md # Fronteiras Runtime vs. Build-Time vs. Control Plane
-├── AGENTS_BLUEPRINT.md       # Blueprint completo dos 9 agentes + Build-Time CLI
-├── agents_skeleton.py        # Catálogo executável e Protocols Python dos agentes
+├── AGENTS_BLUEPRINT.md       # Blueprint completo do organismo vivo + Build-Time CLI
+├── agents_skeleton.py        # Catálogo executável e Protocols Python dos 26 agentes
 ├── pantheon_bootstrap.py     # PantheonMeshRuntime (shim: pentaia_bootstrap.py)
 ├── docker-compose.yml        # Orquestração Redis + Postgres/pgvector + 4 nós HTTP
 ├── .env.example              # Modelo seguro de variáveis de ambiente
+├── docs/                     # Portal completo de documentação (Arquitetura, 26 Agentes, APIs, Runbooks, Contribuição)
+├── pantheon_agents/          # 16 agentes especializados (7 Órgãos + 5 Vingadores + 4 Multiverso) + API Heimdall
 ├── frontend/                 # Pantheon IO Command Deck (Aurora Glass Light Mode :8080)
 ├── heimdall/                 # Guardião Zero-Trust (middleware, JWT/RBAC, sanitizer, distributed)
 ├── iris/                     # Percepção SATTR, webhooks HMAC e scheduler (:8003)
@@ -163,6 +166,20 @@ pantheon-io/
 ├── zios/                     # Companheiro ZIOS, MNEMOS, FinOps, SelfCoder & EvolutionMesh (:8002)
 └── tests/                    # Matriz E2E ATENA cross-service e testes do MeshRuntime
 ```
+
+---
+
+## 📚 Documentação Completa (`docs/`)
+
+| Guia | Descrição |
+| :--- | :--- |
+| [**docs/INDEX.md**](docs/INDEX.md) | Portal central de navegação por perfil (Dev, SRE, Segurança, Arquiteto). |
+| [**docs/ARCHITECTURE.md**](docs/ARCHITECTURE.md) | Topologia completa, diagramas Mermaid, ciclo de eventos, `EvolutionMesh` e fronteira Build-Time. |
+| [**docs/AGENTS_CATALOG.md**](docs/AGENTS_CATALOG.md) | Manual técnico dos **26 agentes** com módulos reais, `Protocol`, métodos, tópicos e exemplos. |
+| [**docs/API_AND_EVENTS.md**](docs/API_AND_EVENTS.md) | Todas as rotas HTTP reais (`:8001`–`:8004`, `:8080`, `pantheon_agents`), headers e contrato `PantheonEvent`. |
+| [**docs/OPERATIONS_AND_SECURITY.md**](docs/OPERATIONS_AND_SECURITY.md) | Variáveis de ambiente (`51`), execução local/Docker, Zero-Trust e runbooks (**LOKI**, **FÊNIX**, **ARIADNE**). |
+| [**docs/CONTRIBUTING.md**](docs/CONTRIBUTING.md) | Governança em 3 Ondas, Hard Constraints e checklist para adicionar novos agentes. |
+| [**pantheon_agents/README.md**](pantheon_agents/README.md) | Referência rápida do pacote `pantheon_agents` (16 agentes especializados). |
 
 ---
 
@@ -192,10 +209,10 @@ docker compose up --build
 ## ✅ Testes & Auditoria
 
 ```bash
-# Suíte completa ATENA (54 testes determinísticos offline)
+# Suíte completa ATENA (203 testes determinísticos offline)
 python -m pytest -v
 
-# Diagnóstico CHRONOS + Auditoria Heimdall v2 (meta: Score 100/100)
+# Diagnóstico CHRONOS + Auditoria Heimdall v2
 penta-spec doctor -p .
 ```
 
