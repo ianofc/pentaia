@@ -38,6 +38,22 @@ ALL_ECOSYSTEM_SERVICES: tuple[str, ...] = (
     "mnemos",
     "chronos",
     "clio",
+    "atlas",
+    "temis",
+    "orfeu",
+    "demeter",
+    "hipnos",
+    "perseu",
+    "argos",
+    "thor",
+    "prometeu",
+    "loki",
+    "odisseu",
+    "ariadne",
+    "apolo",
+    "proteu",
+    "delfos",
+    "fenix",
 )
 
 ObservationStatus = Literal["success", "failure", "slow", "gap"]

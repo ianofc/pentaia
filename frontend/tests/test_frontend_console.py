@@ -26,11 +26,11 @@ def test_frontend_aurora_light_mode_compliance_and_live_mesh_api(tmp_path: Path)
         assert forbidden not in html_resp.text
         assert forbidden not in css_resp.text
 
-    # 2. Overview retorna todos os 10 blocos (9 agentes + Build-Time CLI) e 0 pendentes
+    # 2. Overview retorna todos os 26 agentes (5 pilares + 20 transversais/órgãos/multiverso + HEFESTO Build-Time CLI) e 0 pendentes
     ov = client.get("/api/overview")
     assert ov.status_code == 200
     ov_data = ov.json()
-    assert ov_data["skeleton_summary"]["agents_total"] == 10
+    assert ov_data["skeleton_summary"]["agents_total"] == 26
     assert ov_data["skeleton_summary"]["functions_pending"] == 0
 
     # 3. Sinal com PII e sanitizado e atravessa os 5 pilares; SQLi e bloqueado (403)

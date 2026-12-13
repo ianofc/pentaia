@@ -32,17 +32,33 @@ def test_ecosystem_skeleton_registers_all_8_agents_plus_build_time() -> None:
         "mnemos",
         "chronos",
         "clio",
+        "atlas",
+        "temis",
+        "orfeu",
+        "demeter",
+        "hipnos",
+        "perseu",
+        "argos",
+        "thor",
+        "prometeu",
+        "loki",
+        "odisseu",
+        "ariadne",
+        "apolo",
+        "proteu",
+        "delfos",
+        "fenix",
         "build_time_cli",
     }
     assert set(catalog.keys()) == expected
     assert len(list_agents("runtime_pillar")) == 5
-    assert len(list_agents("cross_cutting")) == 4
+    assert len(list_agents("cross_cutting")) == 20
     assert len(list_agents("build_time")) == 1
 
     summary = render_summary()
-    assert summary["agents_total"] == 10
+    assert summary["agents_total"] == 26
     assert summary["functions_implemented"] > 0
-    assert summary["functions_pending"] == len(list_pending_functions())
+    assert summary["functions_pending"] == len(list_pending_functions()) == 0
 
     with pytest.raises(KeyError):
         get_agent("inexistente")

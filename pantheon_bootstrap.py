@@ -19,6 +19,24 @@ from iris.collectors.webhooks import IrisWebhookIngestor
 from mercurio.bus import MercurioEventBus, PantheonEvent
 from mercurio.core.broadcaster import Broadcaster
 from mercurio.redis_bus import RedisEventBusAdapter
+from pantheon_agents import (
+    ApoloVisionAgent,
+    ArgosSensorAgent,
+    AriadneLineageAgent,
+    AtlasInfraAgent,
+    DelfosOracleAgent,
+    DemeterDigestAgent,
+    FenixRecoveryAgent,
+    HipnosSleepAgent,
+    LokiChaosAgent,
+    OdisseuStrategistAgent,
+    OrfeuAudioAgent,
+    PerseuActionAgent,
+    PrometeuForesightAgent,
+    ProteuAdapterAgent,
+    TemisGovernanceAgent,
+    ThorStormOrchestrator,
+)
 from tas.app.services.event_triage import TasEventTriageService
 from zios.core.event_consumer import ZiosEventConsumer
 from zios.core.finops import ChronosFinOpsTracker
@@ -28,7 +46,7 @@ from zios.db.vectors import SemanticMemoryStore, consolidate_semantic_memory
 
 
 class PantheonMeshRuntime:
-    """Malha viva unificando os 5 pilares de runtime, a tríade transversal e a auto-evolução."""
+    """Malha viva unificando os 5 pilares de runtime, os 11 órgãos transversais/anatômicos e a auto-evolução."""
 
     def __init__(
         self,
@@ -45,6 +63,7 @@ class PantheonMeshRuntime:
         memory_db: str | Path = (self.data_dir / "mnemos.db") if self.data_dir else ":memory:"
         vectors_db: str | Path = (self.data_dir / "vectors.db") if self.data_dir else ":memory:"
         finops_db: str | Path = (self.data_dir / "finops.db") if self.data_dir else ":memory:"
+        temis_db: str | Path = (self.data_dir / "temis.db") if self.data_dir else ":memory:"
         evo_root: str | Path = (
             (self.data_dir / "evolution") if self.data_dir else Path("sandbox/runtime/evolution")
         )
@@ -78,7 +97,41 @@ class PantheonMeshRuntime:
         self.tas_triage = TasEventTriageService()
         self.zios_consumer = ZiosEventConsumer(memory=self.memory)
 
-        # 6. Malha Universal de Auto-Aprendizagem e Auto-Implementação
+        # 6. Os 7 órgãos anatômicos do Pantheon IO (ATLAS, TÊMIS, ORFEU, DEMÉTER, HIPNOS, PERSEU, ARGOS)
+        self.atlas = AtlasInfraAgent(bus=self.bus, sanitizer=self.sanitizer)
+        self.temis = TemisGovernanceAgent(
+            db_path=temis_db,
+            sanitizer=self.sanitizer,
+            default_bus=self.bus,
+        )
+        self.orfeu = OrfeuAudioAgent(sanitizer=self.sanitizer, default_bus=self.bus)
+        self.demeter = DemeterDigestAgent(sanitizer=self.sanitizer)
+        self.hipnos = HipnosSleepAgent(sanitizer=self.sanitizer)
+        self.perseu = PerseuActionAgent(sanitizer=self.sanitizer, bus=self.bus)
+        self.argos = ArgosSensorAgent(bus=self.bus, sanitizer=self.sanitizer)
+
+        # 7. Os 9 agentes Vingadores & Multiverso (THOR, PROMETEU, LOKI, ODISSEU, ARIADNE, APOLO, PROTEU, DELFOS, FÊNIX)
+        self.thor = ThorStormOrchestrator(bus=self.bus, sanitizer=self.sanitizer)
+        self.prometeu = PrometeuForesightAgent(sanitizer=self.sanitizer)
+        self.loki = LokiChaosAgent(
+            sanitizer=self.sanitizer,
+            bus=self.bus,
+            perseu=self.perseu,
+            atlas=self.atlas,
+        )
+        self.odisseu = OdisseuStrategistAgent(sanitizer=self.sanitizer, bus=self.bus)
+        self.ariadne = AriadneLineageAgent(sanitizer=self.sanitizer)
+        self.apolo = ApoloVisionAgent(sanitizer=self.sanitizer)
+        self.proteu = ProteuAdapterAgent(sanitizer=self.sanitizer)
+        self.delfos = DelfosOracleAgent(sanitizer=self.sanitizer, vector_store=self.vectors)
+        fenix_vault = (self.data_dir / "fenix_vault") if self.data_dir else Path("sandbox/runtime/fenix_vault")
+        self.fenix = FenixRecoveryAgent(
+            vault_dir=fenix_vault,
+            allowed_root=(self.data_dir if self.data_dir else Path("sandbox/runtime").resolve()),
+            sanitizer=self.sanitizer,
+        )
+
+        # 8. Malha Universal de Auto-Aprendizagem e Auto-Implementação
         self.evolution_mesh = EvolutionMesh(
             sandbox_root=evo_root,
             bus=self.bus,
@@ -166,7 +219,7 @@ class PantheonMeshRuntime:
         )
 
     def status(self) -> dict[str, Any]:
-        """Retorna telemetria consolidada de todos os 8 agentes e do EvolutionMesh."""
+        """Retorna telemetria consolidada de todos os 16 agentes de runtime/transversais e do EvolutionMesh."""
         return {
             "platform": "Pantheon IO",
             "subscriptions": len(self._subscriptions),
@@ -175,6 +228,26 @@ class PantheonMeshRuntime:
             "decisions_emitted": len(self._decisions),
             "broadcast_deliveries": len(self.broadcaster.recent_deliveries(limit=200)),
             "finops": self.finops.summary(),
+            "anatomical_organs": {
+                "atlas": self.atlas.topology_snapshot(),
+                "temis": {"pending_decisions": len(self.temis.list_pending())},
+                "orfeu": {"default_sample_rate": self.orfeu.default_sample_rate},
+                "demeter": {"default_chunk_size": self.demeter.default_chunk_size},
+                "hipnos": {"cycles_recorded": len(self.hipnos.recent_cycles())},
+                "perseu": {"registered_handlers": self.perseu.registered_handlers()},
+                "argos": self.argos.health_snapshot(),
+            },
+            "multiverse_agents": {
+                "thor": self.thor.health_snapshot(),
+                "prometeu": {"simulations_recorded": len(self.prometeu.recent_simulations())},
+                "loki": {"safe_mode": self.loki.safe_mode, "drills_recorded": len(self.loki.recent_drills())},
+                "odisseu": {"registered_agents": self.odisseu.registered_agents()},
+                "ariadne": self.ariadne.health_snapshot(),
+                "apolo": {"inspections_recorded": len(self.apolo.recent_inspections())},
+                "proteu": {"adapters_registered": len(self.proteu.list_adapters())},
+                "delfos": {"queries_recorded": len(self.delfos.recent_queries())},
+                "fenix": {"snapshots_available": len(self.fenix.list_snapshots())},
+            },
             "evolution_mesh": self.evolution_mesh.mesh_status(),
         }
 

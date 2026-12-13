@@ -20,20 +20,36 @@ O **Pantheon IO** opera como um **sistema nervoso multi-agente em Runtime** capa
 
 ---
 
-## 2. Os 10 Agentes do Pantheon IO (5 Pilares Runtime + 4 Transversais + 1 Build-Time CLI)
+## 2. Os 26 Agentes do Pantheon IO (5 Pilares Runtime + 20 Transversais/Órgãos/Multiverso + HEFESTO Build-Time CLI)
 
-| Agente | Camada | Papel no Fluxo | Implementação Real no Repositório |
+| Agente | Camada | Órgão & Papel no Fluxo | Implementação Real no Repositório |
 | :--- | :--- | :--- | :--- |
-| **ZIOS** | Runtime (`:8002`) | **Companheiro conversacional amigão** (tutorial guiado estilo *Age of Empires 1 e 2*) que aprende padrões do usuário e evolui para **decisões autônomas observáveis, confirmáveis ou rejeitáveis pelo usuário**, além de governança RBAC e `EvolutionMesh` | `zios/main.py`, `zios/core/{brain,zios,resonance,safety,coding,event_consumer,self_evolution}.py` |
-| **TAS** | Runtime (`:8001`) | Triagem (**Thalamus**), atenção/embeddings (**SARA**) e priorização (**Accubens**) | `tas/app/main.py`, `tas/app/engines/{thalamus,sara,accubens}/`, `tas/app/services/{recommendation_service,event_triage}.py` |
-| **IRIS** | Runtime (`:8003`) | Percepção, coleta SATTR, webhooks HMAC-SHA256 e scheduler assíncrono | `iris/main.py`, `iris/core/sattr_logic.py`, `iris/collectors/{google_trends,news_api,selenium_bot,webhooks}.py`, `iris/workers/scheduler.py` |
-| **Mercúrio** | Runtime (`:8004`) | Hub agregador assíncrono, barramento Pub/Sub (`MercurioEventBus`), Redis adapter e Broadcaster | `mercurio/main.py`, `mercurio/bus.py`, `mercurio/redis_bus.py`, `mercurio/core/{config,bridge,broadcaster}.py` |
-| **Heimdall** | Runtime (Lib/MW) | Zero-Trust: auth, JWT HS256/RBAC, rate limit distribuído, CIDR, sanitização PII/LGPD e guarda CRUD | `heimdall/{middleware,auth,rbac,rate_limit,distributed,threats,integrity,audit,sanitization,sanitizer,integration}.py` |
-| **ATENA** | Transversal | QA, cobertura estrutural, suítes determinísticas offline e matriz de contratos E2E | `*/tests/`, `tests/test_contract_matrix.py`, `tests/test_mesh_runtime.py` + `penta-spec qa` |
-| **MNEMOS** | Transversal | Memória episódica SQLite, consolidação vetorial semântica e ADRs persistentes | `zios/core/memory.py`, `zios/db/vectors/store.py` + `penta-spec memory` |
-| **CHRONOS** | Transversal | Tracing `X-Correlation-ID`, latência `X-Process-Time-Ms`, FinOps LLM e score de saúde | `heimdall/middleware.py`, `zios/core/finops.py` + `penta-spec doctor` |
-| **CLIO** | Transversal | Leitura integral de qualquer projeto e geração de documentação moderna em Markdown (`README.md`, `ARCHITECTURE.md`, `CONTRIBUTING.md`) com badges, Mermaid e backup | `penta-spec-cli/clio_docs.py` + `penta-spec docs` + `/api/cli/docs` |
-| **AI Agent CLI** | Build-Time (`:8787`) | Fábrica de engenharia orientada a contrato (`stack`, `scan`, `plan`, `build`/`run`, `audit`/`rollback`, `serve`) e auditoria obrigatória do `EvolutionMesh` | `C:\Users\Ian Santos\Desktop\VSCODE\penta-spec-cli` (`penta-spec` / `pantheon-spec`) |
+| **ZIOS** | Runtime (`:8002`) | **Córtex Pré-Frontal:** companheiro conversacional amigão (tutorial estilo *Age of Empires 1 e 2*) que aprende padrões e evolui para decisões autônomas observáveis, confirmáveis ou rejeitáveis pelo usuário | `zios/main.py`, `zios/core/{brain,zios,resonance,safety,coding,event_consumer,self_evolution}.py` |
+| **TAS** | Runtime (`:8001`) | **Sistema Límbico:** triagem (**Thalamus**), atenção/embeddings (**SARA**) e priorização (**Accubens**) | `tas/app/main.py`, `tas/app/engines/{thalamus,sara,accubens}/`, `tas/app/services/{recommendation_service,event_triage}.py` |
+| **IRIS** | Runtime (`:8003`) | **Olhos:** percepção, coleta SATTR, webhooks HMAC-SHA256 e scheduler assíncrono | `iris/main.py`, `iris/core/sattr_logic.py`, `iris/collectors/{google_trends,news_api,selenium_bot,webhooks}.py`, `iris/workers/scheduler.py` |
+| **Mercúrio** | Runtime (`:8004`) | **Sistema Circulatório:** hub agregador assíncrono, barramento Pub/Sub (`MercurioEventBus`), Redis adapter e Broadcaster | `mercurio/main.py`, `mercurio/bus.py`, `mercurio/redis_bus.py`, `mercurio/core/{config,bridge,broadcaster}.py` |
+| **Heimdall** | Runtime (Lib/MW) | **Sistema Imunológico:** Zero-Trust, JWT HS256/RBAC, rate limit distribuído, CIDR, sanitização PII/LGPD e guarda CRUD | `heimdall/{middleware,auth,rbac,rate_limit,distributed,threats,integrity,audit,sanitization,sanitizer,integration}.py` |
+| **ATENA** | Transversal | **Sistema de Reflexos/QA:** cobertura estrutural, suítes determinísticas offline e matriz de contratos E2E | `*/tests/`, `tests/test_contract_matrix.py`, `tests/test_mesh_runtime.py` + `penta-spec qa` |
+| **MNEMOS** | Transversal | **Hipocampo:** memória episódica SQLite, consolidação vetorial semântica e ADRs persistentes | `zios/core/memory.py`, `zios/db/vectors/store.py` + `penta-spec memory` |
+| **CHRONOS** | Transversal | **Relógio Biológico:** tracing `X-Correlation-ID`, latência, FinOps LLM e score de saúde | `heimdall/middleware.py`, `zios/core/finops.py` + `penta-spec doctor` |
+| **CLIO** | Transversal | **Escrita & História:** leitura integral de projetos e geração de documentação moderna em Markdown | `penta-spec-cli/clio_docs.py` + `penta-spec docs` + `/api/cli/docs` |
+| **ATLAS** | Anatômico | **Esqueleto & Coluna Vertebral:** health-probes, circuit breaker, self-healing e isolamento de sandbox | `pantheon_agents/atlas.py` |
+| **TÊMIS** | Anatômico | **Bússola Moral:** autonomia progressiva SQLite (`tutorial → observer → autonomous`), LGPD e explicabilidade | `pantheon_agents/temis.py` |
+| **ORFEU** | Anatômico | **Ouvidos & Voz:** inspeção WAV PCM offline, transcrição STT, intenção vocal e síntese TTS | `pantheon_agents/orfeu.py` |
+| **DEMÉTER** | Anatômico | **Sistema Digestivo:** ETL multi-formato (`text/md/csv/json/jsonl`), PII redaction, chunking, dedup SHA-256 e MNEMOS | `pantheon_agents/demeter.py` |
+| **HIPNOS** | Anatômico | **Sono & Sonho:** poda pré-vetorização, consolidação MNEMOS multi-tenant, autonomia e FinOps | `pantheon_agents/hipnos.py` |
+| **PERSEU** | Anatômico | **Pés / Sandálias Aladas:** ações HTTP e workflows Zero-Trust, allowlist/anti-SSRF, dry-run e idempotência | `pantheon_agents/perseu.py` |
+| **ARGOS** | Anatômico | **Pele & Sensores Táteis:** telemetria local offline (CPU/RAM/disco/latência/dor) e reflexos imediatos | `pantheon_agents/argos.py` |
+| **THOR** | Multiverso | **Tempestade Paralela:** fan-out/fan-in com semáforo, prioridade, retry/backoff, `fail_fast` e deadline global | `pantheon_agents/thor.py` |
+| **PROMETEU** | Multiverso | **Oráculo What-If:** simulação de 4 cenários futuros com custos FinOps, SLO e aversão a risco | `pantheon_agents/prometeu.py` |
+| **LOKI** | Multiverso | **Chaos & Red-Team:** bateria adversarial em sombra (`safe_mode=True`) contra Heimdall/Mercúrio/PERSEU/ATLAS + `inject_fault` | `pantheon_agents/loki.py` |
+| **ODISSEU** | Multiverso | **Estrategista DAG:** `assemble_squad`, ordenação topológica Kahn (`plan_mission`) e execução multi-estágio | `pantheon_agents/odisseu.py` |
+| **ARIADNE** | Multiverso | **Linhagem Causal:** rastreamento `correlation_id`, causa-raiz de dead-letters, ciclos (Tarjan+BFS) e Mermaid seguro | `pantheon_agents/ariadne.py` |
+| **APOLO** | Multiverso | **Visão Espectral:** inspeção binária offline (PNG/JPEG/GIF/BMP/WebP/SVG), anti-XSS/XXE/polyglot e OCR/VLM plugáveis | `pantheon_agents/apolo.py` |
+| **PROTEU** | Multiverso | **Adaptador Polimórfico:** tradução bidirecional de contratos do ecossistema ↔ `PantheonEvent` com duplo gate Heimdall | `pantheon_agents/proteu.py` |
+| **DELFOS** | Multiverso | **Oráculo Federado:** busca isolada por tenant em Markdown/ADR + MNEMOS + fontes customizadas com citações | `pantheon_agents/delfos.py` |
+| **FÊNIX** | Multiverso | **Disaster Recovery:** snapshots `sqlite3.backup()` + SHA-256, verificação `PRAGMA` read-only e restauração atômica | `pantheon_agents/fenix.py` |
+| **HEFESTO** *(AI Agent CLI)* | Build-Time (`:8787`) | **Mãos / Forja:** engenharia orientada a contrato (`stack`, `scan`, `plan`, `build`/`run`, `audit`/`rollback`) e auditoria do `EvolutionMesh` | `C:\Users\Ian Santos\Desktop\VSCODE\penta-spec-cli` (`penta-spec` / `pantheon-spec`) |
 
 ---
 

@@ -44,7 +44,7 @@ def test_zios_evolution_finops_mnemos_and_jwt_rbac_api(tmp_path: Path, monkeypat
 
     mesh_ok = client.get("/api/v1/evolution/mesh", headers=viewer_headers)
     assert mesh_ok.status_code == 200
-    assert mesh_ok.json()["total_services"] == 9
+    assert mesh_ok.json()["total_services"] == 25
 
     forbidden = client.post(
         "/api/v1/evolution/propose",

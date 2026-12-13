@@ -88,6 +88,12 @@ class SemanticMemoryStore:
             self._shared_conn = None
         self._init_db()
 
+    def close(self) -> None:
+        """Fecha a conexão compartilhada em memória, quando ativa."""
+        if self._shared_conn is not None:
+            self._shared_conn.close()
+            self._shared_conn = None
+
     def _connect(self) -> sqlite3.Connection:
         if self._shared_conn is not None:
             return self._shared_conn
@@ -144,15 +150,22 @@ class SemanticMemoryStore:
             conn.commit()
             return cur.rowcount > 0
 
-    def consolidate_from_memory(self, memory: ZiosMemory, *, limit: int = 200) -> int:
-        """Consolida registros episódicos de um `ZiosMemory` no índice vetorial."""
-        recent_rows = memory.list_recent(limit=limit)
+    def consolidate_from_memory(
+        self,
+        memory: ZiosMemory,
+        *,
+        limit: int = 200,
+        user_id: str | None = None,
+    ) -> int:
+        """Consolida registros episódicos de um `ZiosMemory` respeitando isolamento por `user_id`."""
+        target_user = (user_id or memory.user_id).strip() or memory.user_id
+        recent_rows = memory.list_recent(limit=limit, user_id=target_user)
         inserted = 0
         for row in recent_rows:
             mem_id = int(row.get("id", 0))
-            user_id = str(row.get("user_id") or memory.user_id)
+            row_user_id = str(row.get("user_id") or target_user)
             combined = f"{row.get('input_data', '')} | {row.get('output_data', '')}".strip(" |")
-            if self.upsert(user_id=user_id, source_memory_id=mem_id, content=combined):
+            if self.upsert(user_id=row_user_id, source_memory_id=mem_id, content=combined):
                 inserted += 1
         return inserted
 
@@ -197,7 +210,7 @@ def consolidate_semantic_memory(
     """Consolida a memória episódica de `user_id` em vetores semânticos MNEMOS."""
     mem = memory or ZiosMemory(user_id=user_id, db_path=db_path)
     store = vector_store or SemanticMemoryStore(db_path=db_path or ":memory:")
-    consolidated_count = store.consolidate_from_memory(mem)
+    consolidated_count = store.consolidate_from_memory(mem, user_id=user_id)
     return {
         "user_id": user_id,
         "consolidated_count": consolidated_count,

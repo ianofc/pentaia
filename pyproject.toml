@@ -12,6 +12,7 @@ testpaths = [
     "heimdall/tests",
     "iris/tests",
     "mercurio/tests",
+    "pantheon_agents/tests",
     "tas/tests",
     "zios/tests",
     "tests",

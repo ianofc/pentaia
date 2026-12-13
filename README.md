@@ -1,17 +1,18 @@
 # 🏛️ Pantheon IO — Ecossistema Multi-Agente de Inteligência & Segurança
 
-> *(Anteriormente **PentaIA** — renomeado para **Pantheon IO** após evoluir dos 5 pilares de Runtime para **10 agentes/blocos** — 5 Pilares Runtime + 4 Transversais + 1 AI Agent CLI Build-Time — com Malha de Auto-Evolução Segura `EvolutionMesh` e Command Deck Aurora Glass.)*
+> *(Anteriormente **PentaIA** — renomeado para **Pantheon IO** e expandido para um organismo vivo completo de **26 agentes**: 5 Pilares de Runtime + 4 Transversais Originais + 7 Órgãos Anatômicos + 5 Vingadores + 4 Multiverso + 1 Forja Build-Time **HEFESTO**, integrados à Malha de Auto-Evolução Segura `EvolutionMesh` e ao Command Deck Aurora Glass.)*
 
 <div align="center">
 
-**Um ecossistema multi-agente desacoplado de inteligência conversacional, percepção espectral, triagem neural, barramento assíncrono, segurança Zero-Trust, documentação automática e auto-evolução controlada.**
+**Um organismo multi-agente desacoplado de inteligência conversacional, percepção espectral, triagem neural, barramento assíncrono, segurança Zero-Trust, voz/visão, ETL, consolidação noturna, ética human-in-the-loop, paralelismo, simulação What-If, chaos engineering, estratégia DAG, linhagem causal, adaptação polimórfica, oráculo federado, disaster recovery e auto-evolução controlada.**
 
 [![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![Pydantic](https://img.shields.io/badge/Pydantic-v2-E92063?logo=pydantic&logoColor=white)](https://docs.pydantic.dev/)
 [![Gemini](https://img.shields.io/badge/Google_GenAI-Gemini_2.5-4285F4?logo=google&logoColor=white)](https://ai.google.dev/)
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](https://www.docker.com/)
-[![Pytest](https://img.shields.io/badge/Pytest-54_Testes_Verdes-0A9EDC?logo=pytest&logoColor=white)](https://docs.pytest.org/)
+[![Pytest](https://img.shields.io/badge/Pytest-203_Testes_Verdes-0A9EDC?logo=pytest&logoColor=white)](https://docs.pytest.org/)
+[![Heimdall](https://img.shields.io/badge/Heimdall_Zero--Trust-APROVADO-059669)](#testes--auditoria)
 
 </div>
 
@@ -20,7 +21,7 @@
 ## 📖 Sumário
 
 - [Visão Geral](#-visão-geral)
-- [Os 10 Agentes do Pantheon IO](#-os-10-agentes-do-pantheon-io)
+- [Os 26 Agentes do Pantheon IO](#-os-26-agentes-do-pantheon-io)
   - [ZIOS — O Companheiro Conversacional (Estilo Age of Empires)](#zios--o-companheiro-conversacional-estilo-age-of-empires)
   - [Ciclo de Vida de uma Ação](#ciclo-de-vida-de-uma-ação-fluxo-padrão)
 - [Fronteira Runtime vs. Build-Time (`penta-spec-cli`)](#-fronteira-runtime-vs-build-time-penta-spec-cli)
@@ -39,32 +40,58 @@ Ele combina **orquestração em código Python próprio (sem caixas-pretas)**, *
 
 ---
 
-## 🚀 Os 10 Agentes do Pantheon IO
+## 🚀 Os 26 Agentes do Pantheon IO
 
 ### 5 Pilares de Runtime (`pantheon-io`)
 
-| Agente | Porta / Tipo | Papel no Ecossistema | Responsabilidade Técnica |
-| :--- | :---: | :--- | :--- |
-| **ZIOS** | `:8002` | **Companheiro conversacional, tutorial guiado e autonomia progressiva** | **Chatbot amigão** que começa como um **tutorial interativo estilo Age of Empires 1 e 2** ensinando o usuário a usar a plataforma. Com o tempo, aprende os padrões e preferências do usuário e passa a **tomar decisões sozinho**, sempre de forma transparente — permitindo ao usuário **observar, confirmar ou rejeitar** cada ação para calibrar a autonomia dele. |
-| **TAS** *(Thalamus · SARA · Accubens)* | `:8001` | **Triagem, atenção/RAG e priorização** | **Thalamus** (roteia e filtra estímulos/regras de segurança), **SARA** (ativação, urgência contextual e embeddings lazy offline) e **Accubens** (ranqueamento de impacto, recompensa e engajamento com orçamento de latência). |
-| **IRIS** | `:8003` | **Percepção, pesquisa e coleta** | Coleta tendências externas (Google Trends, RSS, HN, Reddit, notícias), recebe webhooks assinados via **HMAC-SHA256** e roda scheduler assíncrono em background publicando eventos no barramento. |
-| **Mercúrio** | `:8004` | **Mensageiro, Hub agregador e Barramento Pub/Sub** | Sistema circulatório assíncrono: agrega bundles com `httpx.AsyncClient`, cache TTL e circuit breaker; opera o `MercurioEventBus` (Pub/Sub com gate Heimdall, wildcards AMQP e `dead_letters`), adaptador Redis e Broadcaster multi-canal com guarda SSRF. |
-| **Heimdall** | Lib / MW | **Guardião Zero-Trust, LGPD e CRUD** | Middleware plugável em todos os serviços HTTP: autenticação JWT HS256/RBAC multi-tenant, rate limit distribuído (Redis + fallback local), bloqueio CIDR, sanitização automática de **PII/LGPD** (CPF, CNPJ, e-mail, telefone, cartão, tokens) e guarda CRUD contra SQLi/NoSQLi/path traversal. |
+| Agente | Órgão Anatômico | Porta / Tipo | Responsabilidade Técnica |
+| :--- | :--- | :---: | :--- |
+| **ZIOS** | **Córtex Pré-Frontal / Companheiro** | `:8002` | **Chatbot amigão** que começa como um **tutorial interativo estilo Age of Empires 1 e 2** ensinando o usuário a usar a plataforma. Com o tempo, aprende padrões e passa a **tomar decisões sozinho**, sempre transparentes — permitindo ao usuário **observar, confirmar ou rejeitar** cada ação (governado pela **TÊMIS**). |
+| **TAS** *(Thalamus · SARA · Accubens)* | **Sistema Límbico / Triagem** | `:8001` | **Thalamus** (roteia e filtra estímulos), **SARA** (atenção, urgência contextual e embeddings lazy offline) e **Accubens** (ranqueamento de impacto e recompensa com orçamento de latência). |
+| **IRIS** | **Olhos** | `:8003` | Coleta tendências externas (Google Trends, RSS, HN, Reddit, notícias), recebe webhooks assinados via **HMAC-SHA256** e roda scheduler assíncrono publicando eventos no barramento. |
+| **Mercúrio** | **Sistema Circulatório / Nervos** | `:8004` | Sistema circulatório assíncrono: agrega bundles com `httpx.AsyncClient`, cache TTL e circuit breaker; opera o `MercurioEventBus` (Pub/Sub com gate Heimdall, wildcards AMQP e `dead_letters`), adaptador Redis e Broadcaster multi-canal com guarda SSRF. |
+| **Heimdall** | **Sistema Imunológico** | Lib / MW | Middleware Zero-Trust em todos os serviços HTTP: JWT HS256/RBAC multi-tenant, rate limit distribuído, CIDR, sanitização automática de **PII/LGPD** e guarda CRUD contra SQLi/NoSQLi/path traversal. |
 
-### 4 Agentes Transversais (Qualidade, Memória, Tempo & Documentação)
+### 4 Agentes Transversais Originais (Qualidade, Memória, Tempo & Documentação)
 
-| Agente | Papel | Implementação Real |
+| Agente | Órgão Anatômico | Implementação Real |
 | :--- | :--- | :--- |
-| **ATENA** | **QA, Cobertura & Contratos** | Suítes determinísticas offline (`54` testes no núcleo + matriz E2E cross-service em [`tests/test_contract_matrix.py`](tests/test_contract_matrix.py)) e análise de cobertura no CLI (`penta-spec qa`). |
-| **MNEMOS** | **Memória Persistente, Vetores & ADRs** | Memória episódica em SQLite ([`zios/core/memory.py`](zios/core/memory.py)), consolidação vetorial semântica por cosseno ([`zios/db/vectors/store.py`](zios/db/vectors/store.py)) e ADRs persistidos em `.penta_memory/memory.json`. |
-| **CHRONOS** | **Observabilidade, Tracing, Doctor & FinOps** | Headers distribuídos `X-Correlation-ID` e `X-Process-Time-Ms` ([`heimdall/middleware.py`](heimdall/middleware.py)), ledger FinOps de tokens/USD por tenant ([`zios/core/finops.py`](zios/core/finops.py)) e diagnóstico de saúde (`penta-spec doctor`). |
-| **CLIO** | **Documentação Moderna Automática** | Lê qualquer repositório por completo (manifestos, rotas, CLI, env vars, Docker, testes) e gera `README.md`, `docs/ARCHITECTURE.md` e `docs/CONTRIBUTING.md` modernos com badges, diagrama Mermaid e backup automático (`penta-spec docs`). |
+| **ATENA** | **Sistema de Reflexos / QA** | Suítes determinísticas offline (`120` testes verdes no núcleo + matriz E2E em [`tests/test_contract_matrix.py`](tests/test_contract_matrix.py)) e análise de cobertura no CLI (`penta-spec qa`). |
+| **MNEMOS** | **Hipocampo / Memória** | Memória episódica em SQLite ([`zios/core/memory.py`](zios/core/memory.py)), consolidação vetorial semântica por cosseno ([`zios/db/vectors/store.py`](zios/db/vectors/store.py)) e ADRs em `.penta_memory/memory.json`. |
+| **CHRONOS** | **Relógio Biológico / Pulso** | Headers distribuídos `X-Correlation-ID` e `X-Process-Time-Ms` ([`heimdall/middleware.py`](heimdall/middleware.py)), ledger FinOps de tokens/USD por tenant ([`zios/core/finops.py`](zios/core/finops.py)) e diagnóstico (`penta-spec doctor`). |
+| **CLIO** | **Escrita & Registro Histórico** | Lê qualquer repositório por completo e gera `README.md`, `docs/ARCHITECTURE.md` e `docs/CONTRIBUTING.md` modernos com badges, Mermaid e backup (`penta-spec docs`). |
 
-### 10º Agente — Fábrica Build-Time (`AI Agent CLI · penta-spec-cli`)
+### 7 Novos Órgãos Anatômicos (`pantheon_agents/`)
 
-| Agente | Porta / Comando | Papel | Implementação Real |
-| :--- | :---: | :--- | :--- |
-| **10. AI Agent CLI** *(Construtor Cirúrgico & Orquestrador Build-Time)* | `:8787` · `penta-spec` / `pantheon-spec` | **Engenharia orientada a contrato e auto-evolução segura de código** | Vive desacoplado em `penta-spec-cli` (v2.0.0): escolhe stack (`stack`), mapeia repos (`scan` → `PROJECT_SPEC.md`), planeja tarefas atômicas (`plan` → `MVP_PLAN.md`), constrói em loop fechado com auto-fix e rollback cirúrgico (`build`/`run`/`rollback`), roda `qa`, `memory`, `doctor`, `docs` (**CLIO**) e audita obrigatoriamente toda auto-implementação proposta pelo `EvolutionMesh`. |
+| Agente | Órgão Anatômico | Implementação Real |
+| :--- | :--- | :--- |
+| **ATLAS** | **Esqueleto & Coluna Vertebral** | Health-probes assíncronos concorrentes, self-healing com cooldown + lock por serviço + circuit breaker e planos de isolamento Docker/Podman/seccomp ([`pantheon_agents/atlas.py`](pantheon_agents/atlas.py)). |
+| **TÊMIS** | **Bússola Moral & Consciência Ética** | Autonomia progressiva persistida em SQLite (`tutorial → observer → autonomous_with_confirmation → autonomous_trusted`), consentimento LGPD explícito, revisão atômica e explicabilidade ([`pantheon_agents/temis.py`](pantheon_agents/temis.py)). |
+| **ORFEU** | **Ouvidos & Voz (Áudio/STT/TTS)** | Inspeção WAV PCM offline via `wave` (8/16/24/32-bit, RMS/VAD), transcrição STT plugável, intenção vocal e síntese TTS WAV real sanitizada ([`pantheon_agents/orfeu.py`](pantheon_agents/orfeu.py)). |
+| **DEMÉTER** | **Sistema Digestivo (ETL)** | Ingestão anti path-traversal, normalização multi-formato (`text`, `markdown`, `csv`, `json`, `jsonl`), redação PII/LGPD, chunking com overlap, dedup SHA-256 e MNEMOS multi-tenant ([`pantheon_agents/demeter.py`](pantheon_agents/demeter.py)). |
+| **HIPNOS** | **Sono & Sonho (Consolidação)** | Ciclos de consolidação noturna: poda de duplicatas/ruído pré-vetorização, vetores MNEMOS isolados por tenant, recalibração de autonomia e otimização FinOps ([`pantheon_agents/hipnos.py`](pantheon_agents/hipnos.py)). |
+| **PERSEU** | **Pés / Sandálias Aladas (Ação)** | Execução Zero-Trust de ações HTTP e workflows com allowlist estrita, anti-SSRF (IPv4-mapped/metadata/localhost/traversal), anti-header-injection, `dry_run` e idempotência concorrente ([`pantheon_agents/perseu.py`](pantheon_agents/perseu.py)). |
+| **ARGOS** | **Pele & Sensores Táteis** | Leitura ambiental 100% offline via stdlib (CPU, RAM, disco, latência, dor/erros) e disparo imediato de reflexos (`calm → warm → pain → critical_reflex`) para ATLAS/HIPNOS ([`pantheon_agents/argos.py`](pantheon_agents/argos.py)). |
+
+### 9 Agentes Vingadores & Multiverso (`pantheon_agents/`)
+
+| Agente | Arquétipo | Implementação Real |
+| :--- | :--- | :--- |
+| **THOR** | **Tempestade Paralela** *(Thor / Tempestade / Super Choque / Mancha Solar)* | Fan-out/fan-in massivo com semáforo, prioridade, retry/backoff exponencial, `fail_fast`, deadline global e Heimdall ([`pantheon_agents/thor.py`](pantheon_agents/thor.py)). |
+| **PROMETEU** | **Oráculo What-If** *(Doutor Estranho / Sr. Destino / Zatanna)* | Simulação determinística de 4 futuros (`optimistic`/`nominal`/`stress`/`degraded`) com FinOps, SLO e aversão a risco ([`pantheon_agents/prometeu.py`](pantheon_agents/prometeu.py)). |
+| **LOKI** | **Chaos & Red-Team** *(Loki / Deadpool / Constantine)* | Bateria adversarial em sombra (`safe_mode=True`, zero poluição de DLQ) contra Heimdall/Mercúrio/PERSEU/ATLAS + `inject_fault` ([`pantheon_agents/loki.py`](pantheon_agents/loki.py)). |
+| **ODISSEU** | **Estrategista DAG** *(Nick Fury / Ciclope / Iluminati)* | Seleção de esquadrão (`assemble_squad`), ordenação topológica Kahn (`plan_mission`) e execução multi-estágio ([`pantheon_agents/odisseu.py`](pantheon_agents/odisseu.py)). |
+| **ARIADNE** | **Linhagem Causal** *(Homem-Formiga / Átomo / Questão)* | Reconstrução por `correlation_id`, causa-raiz de dead-letters, detecção exata de ciclos (Tarjan+BFS) e Mermaid seguro ([`pantheon_agents/ariadne.py`](pantheon_agents/ariadne.py)). |
+| **APOLO** | **Visão Espectral** *(Superman Visão / Ciclope / Fogo)* | Inspeção binária offline (PNG/JPEG/GIF/BMP/WebP/SVG), anti-XSS/XXE/polyglot, SHA-256 e OCR/VLM plugáveis ([`pantheon_agents/apolo.py`](pantheon_agents/apolo.py)). |
+| **PROTEU** | **Adaptador Polimórfico** *(Mística / Caçador de Marte / Mutano)* | Tradução bidirecional Hemera/Lyv/WhatsApp/GitHub/RPG ↔ `PantheonEvent` com dot-paths seguros e duplo gate Heimdall ([`pantheon_agents/proteu.py`](pantheon_agents/proteu.py)). |
+| **DELFOS** | **Oráculo Federado** *(Professor X / Oráculo / Brainiac 5)* | Busca federada PT-BR em Markdown/ADR + MNEMOS + fontes customizadas com isolamento estrito por tenant e citações ([`pantheon_agents/delfos.py`](pantheon_agents/delfos.py)). |
+| **FÊNIX** | **Disaster Recovery** *(Jean Grey / Fênix / Mulher-Gavião)* | Snapshots versionados (`sqlite3.backup()` + SHA-256), `PRAGMA integrity_check` read-only e restauração atômica com rollback ([`pantheon_agents/fenix.py`](pantheon_agents/fenix.py)). |
+
+### 26º Agente — Forja Build-Time (`HEFESTO · AI Agent CLI · penta-spec-cli`)
+
+| Agente | Órgão Anatômico | Porta / Comando | Implementação Real |
+| :--- | :--- | :---: | :--- |
+| **HEFESTO** *(AI Agent CLI)* | **Mãos / Forja de Código** | `:8787` · `penta-spec` / `pantheon-spec` | Vive desacoplado em `penta-spec-cli` (v2.0.0): `stack`, `scan`, `plan`, `build`/`run`/`rollback`, `qa`, `memory`, `doctor`, `docs` (**CLIO**) e audita obrigatoriamente toda auto-implementação do `EvolutionMesh`. |
 
 ---
 

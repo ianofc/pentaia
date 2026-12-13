@@ -32,6 +32,26 @@ PillarName = Literal[
     "mercurio",
     "tas",
     "zios",
+    "atena",
+    "mnemos",
+    "chronos",
+    "clio",
+    "atlas",
+    "temis",
+    "orfeu",
+    "demeter",
+    "hipnos",
+    "perseu",
+    "argos",
+    "thor",
+    "prometeu",
+    "loki",
+    "odisseu",
+    "ariadne",
+    "apolo",
+    "proteu",
+    "delfos",
+    "fenix",
     "penta-spec-cli",
     "external",
 ]
@@ -244,11 +264,13 @@ class MercurioEventBus:
                 )
 
             sanitized_fields = sorted(
-                set(payload_report.redacted_fields)
+                set(event.security.sanitized_fields)
+                | set(payload_report.redacted_fields)
                 | {f"metadata.{item}" for item in metadata_report.redacted_fields}
             )
             pii_redacted = bool(
-                payload_report.pii_findings
+                event.security.pii_redacted
+                or payload_report.pii_findings
                 or metadata_report.pii_findings
                 or sanitized_fields
             )
